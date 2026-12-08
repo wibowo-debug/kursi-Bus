@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pemesanan Tempat Duduk Bus</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+    
+    body {
+      background: #f0f4f8;
+      padding: 20px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    
+    h1 {
+      text-align: center;
+      color: #1a73e8;
+      margin-bottom: 8px;
+      font-size: 20px;
+    }
+    
+    .bus-title {
+      text-align: center;
+      color: #5f6368;
+      margin-bottom: 20px;
+      font-size: 16px;
+    }
+    
+    .form-group {
+      margin-bottom: 16px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: #333;
+      font-weight: 500;
+      font-size: 14px;
+    }
+    
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    
+    .section-label {
+      text-align: center;
+      color: #5f6368;
+      font-size: 13px;
+      margin: 16px 0 8px;
+    }
+    
+    .seats-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    
+    .row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      align-items: center;
+    }
+    
+    .seat {
+      width: 65px;
+      min-height: 50px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 500;
+      transition: all 0.2s;
+      padding: 4px;
+      word-break: break-all;
+      text-align: center;
+    }
+    
+    .seat.available {
+      background: #e8f0fe;
+      color: #1a73e8;
+    }
+    
+    .seat.available:hover {
+      background: #d2e3fc;
+    }
+    
+    .seat.selected {
+      background: #1a73e8;
+      color: white;
+    }
+    
+    .seat.occupied {
+      background: #e6f4ea;
+      color: #137333;
+      cursor: not-allowed;
+      font-weight: normal;
+    }
+    
+    .aisle {
+      width: 30px;
+    }
+    
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #5f6368;
+    }
+    
+    .legend-box {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+    }
+    
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      background: #1a73e8;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    
+    .btn-submit:disabled {
+      background: #9aa0a6;
+      cursor: not-allowed;
+    }
+    
+    .message {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+    }
+    
+    .message.success {
+      background: #e6f4ea;
+      color: #137333;
+      display: block;
+    }
+    
+    .message.error {
+      background: #fce8e6;
+      color: #d93025;
+      display: block;
+    }
+    
+    .nama-peserta-group {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 16px 0;
+      display: none;
+    }
+    
+    .nama-peserta-group h4 {
+      margin-bottom: 12px;
+      color: #1a73e8;
+    }
+    
+    .admin-panel {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px dashed #ddd;
+    }
+    
+    .admin-btn {
+      background: #fbbc05;
+      color: #333;
+      margin-top: 8px;
+    }
+    
+    .admin-btn.danger {
+      background: #ea4335;
+      color: white;
+    }
+    
+    .data-list {
+      margin-top: 12px;
+      background: #f9f9f9;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    
+    .data-item {
+      padding: 6px 0;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .hapus-item {
+      background: #ea4335;
+      color: white;
+      border: none;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    
+    .password-input {
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚌 Pemesanan Tempat Duduk</h1>
+    <div class="bus-title" id="busInfo">Bus 1</div>
+    
+    <div class="form-group">
+      <label for="kelas">Armada Bus</label>
+      <select id="kelas">
+        <option value="Bus 1">Bus 1</option>
+        <option value="Bus 2">Bus 2</option>
+        <option value="Bus 3">Bus 3</option>
+        <option value="Bus 4">Bus 4</option>
+      </select>
+    </div>
+    
+    <label>2. Pilih Tempat Duduk (bisa pilih beberapa sekaligus!)</label>
+    
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-box" style="background:#e8f0fe; border:1px solid #1a73e8;"></div>
+        <span>Tersedia</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-box" style="background:#1a73e8;"></div>
+        <span>Dipilih</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-box" style="background:#e6f4ea;"></div>
+        <span>Sudah Diisi</span>
+      </div>
+    </div>
+    
+    <div class="section-label">⬆️ DEPAN</div>
+    
+    <div class="seats-container" id="seatsContainer"></div>
+    
+    <div class="section-label">⬇️ BELAKANG</div>
+    
+    <div class="nama-peserta-group" id="formNamaPeserta">
+      <h4>📝 Isi Nama Pemesan</h4>
+      <div id="daftarNama"></div>
+    </div>
+    
+    <button class="btn-submit" id="btnPesan" disabled>Konfirmasi Pemesanan</button>
+    
+    <div class="message" id="pesan"></div>
+    
+    <!-- PANEL ADMIN -->
+    <div class="admin-panel">
+      <h3 style="font-size:14px; color:#666; margin-bottom:8px;">🔧 Panel Admin</h3>
+      <div class="form-group password-input">
+        <input type="password" id="adminPass" placeholder="Masukkan Kode Admin">
+      </div>
+      <button class="btn-submit admin-btn" onclick="bukaPanelAdmin()">🔓 Buka Data Pesanan</button>
+      
+      <div id="panelData" style="display:none;">
+        <div class="data-list" id="dataList"></div>
+        <button class="btn-submit admin-btn danger" style="margin-top:10px;" onclick="hapusSemuaData()">🗑️ Hapus Semua Data</button>
+        <p style="font-size:11px; color:#888; margin-top:8px;">⚠️ Hapus kursi yang batal akan otomatis memperbarui ketersediaan</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= KONFIGURASI ADMIN =================
+    const KODE_ADMIN = "123456"; // Ganti dengan kode rahasia kamu!
+    // ======================================================
+    
+    let selectedSeats = [];
+    let semuaData = {}; // Format: {"Bus 1": {"1A": "Nama", ...}, "Bus 2": {...}}
+    
+    // AMBIL DATA DARI PENYIMPANAN BROWSER
+    function muatSemuaData() {
+      const tersimpan = localStorage.getItem('dataPemesananBus');
+      if (tersimpan) {
+        semuaData = JSON.parse(tersimpan);
+      }
+    }
+    
+    // SIMPAN DATA KE PENYIMPANAN BROWSER
+    function simpanSemuaData() {
+      localStorage.setItem('dataPemesananBus', JSON.stringify(semuaData));
+    }
+    
+    // INISIALISASI DATA BUS JIKA BELUM ADA
+    function inisialisasiBus(bus) {
+      if (!semuaData[bus]) {
+        semuaData[bus] = {};
+      }
+    }
+    
+    function buatDenahKursi() {
+      const container = document.getElementById('seatsContainer');
+      container.innerHTML = "";
+      const totalBaris = 13;
+      
+      for (let baris = 1; baris <= totalBaris; baris++) {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'row';
+        
+        ['A', 'B'].forEach(huruf => {
+          const seatId = `${baris}${huruf}`;
+          const btn = document.createElement('button');
+          btn.className = 'seat available';
+          btn.textContent = seatId;
+          btn.dataset.id = seatId;
+          btn.onclick = () => pilihKursi(seatId, btn);
+          rowDiv.appendChild(btn);
+        });
+        
+        const lorong = document.createElement('div');
+        lorong.className = 'aisle';
+        rowDiv.appendChild(lorong);
+        
+        ['C', 'D'].forEach(huruf => {
+          const seatId = `${baris}${huruf}`;
+          const btn = document.createElement('button');
+          btn.className = 'seat available';
+          btn.textContent = seatId;
+          btn.dataset.id = seatId;
+          btn.onclick = () => pilihKursi(seatId, btn);
+          rowDiv.appendChild(btn);
+        });
+        
+        container.appendChild(rowDiv);
+      }
+    }
+    
+    function muatDataKursi() {
+      const busYangDipilih = document.getElementById('kelas').value;
+      document.getElementById('busInfo').textContent = busYangDipilih;
+      inisialisasiBus(busYangDipilih);
+      
+      // PERBARUI TAMPILAN KURSI
+      const dataBus = semuaData[busYangDipilih];
+      const semuaBtn = document.querySelectorAll('.seat');
+      
+      semuaBtn.forEach(btn => {
+        const seatId = btn.dataset.id;
+        if (dataBus[seatId]) {
+          btn.classList.remove('available', 'selected');
+          btn.classList.add('occupied');
+          btn.innerHTML = `<small>${seatId}</small><br><strong>${dataBus[seatId]}</strong>`;
+          btn.onclick = null;
+        } else {
+          btn.classList.remove('occupied', 'selected');
+          btn.classList.add('available');
+          btn.textContent = seatId;
+          btn.onclick = () => pilihKursi(seatId, btn);
+        }
+      });
+    }
+    
+    function pilihKursi(id, btn) {
+      const index = selectedSeats.indexOf(id);
+      
+      if (index > -1) {
+        selectedSeats.splice(index, 1);
+        btn.classList.remove('selected');
+      } else {
+        selectedSeats.push(id);
+        btn.classList.add('selected');
+      }
+      
+      tampilkanFormNama();
+    }
+    
+    function tampilkanFormNama() {
+      const formGroup = document.getElementById('formNamaPeserta');
+      const daftarNama = document.getElementById('daftarNama');
+      const btnPesan = document.getElementById('btnPesan');
+      
+      if (selectedSeats.length > 0) {
+        formGroup.style.display = 'block';
+        daftarNama.innerHTML = "";
+        
+        selectedSeats.forEach((seatId) => {
+          const div = document.createElement('div');
+          div.style.marginBottom = '10px';
+          div.innerHTML = `
+            <label>${seatId}</label>
+            <input type="text" id="nama_${seatId}" placeholder="Nama lengkap...">
+          `;
+          daftarNama.appendChild(div);
+        });
+        
+        btnPesan.disabled = false;
+      } else {
+        formGroup.style.display = 'none';
+        btnPesan.disabled = true;
+      }
+    }
+    
+    document.getElementById('btnPesan').onclick = function() {
+      const bus = document.getElementById('kelas').value;
+      const pesanEl = document.getElementById('pesan');
+      
+      inisialisasiBus(bus);
+      
+      for (const seatId of selectedSeats) {
+        const nama = document.getElementById(`nama_${seatId}`).value.trim();
+        if (!nama) {
+          pesanEl.textContent = `⚠️ Silakan isi nama untuk kursi ${seatId}!`;
+          pesanEl.className = 'message error';
+          return;
+        }
+        semuaData[bus][seatId] = nama;
+      }
+      
+      simpanSemuaData();
+      
+      pesanEl.textContent = '✅ Berhasil! Semua kursi sudah dipesan!';
+      pesanEl.className = 'message success';
+      selectedSeats = [];
+      setTimeout(() => {
+        pesanEl.className = 'message';
+        buatDenahKursi();
+        muatDataKursi();
+        tampilkanFormNama();
+      }, 2000);
+    };
+    
+    // FUNGSI ADMIN
+    function bukaPanelAdmin() {
+      const inputPass = document.getElementById('adminPass').value;
+      if (inputPass === KODE_ADMIN) {
+        document.getElementById('panelData').style.display = 'block';
+        tampilkanDataAdmin();
+      } else {
+        alert('❌ Kode admin salah!');
+      }
+    }
+    
+    function tampilkanDataAdmin() {
+      const dataList = document.getElementById('dataList');
+      dataList.innerHTML = '';
+      
+      let adaData = false;
+      for (const bus in semuaData) {
+        if (Object.keys(semuaData[bus]).length > 0) {
+          adaData = true;
+          const judul = document.createElement('h4');
+          judul.style.marginTop = '8px';
+          judul.style.marginBottom = '4px';
+          judul.textContent = `🚌 ${bus}`;
+          dataList.appendChild(judul);
+          
+          for (const kursi in semuaData[bus]) {
+            const nama = semuaData[bus][kursi];
+            const item = document.createElement('div');
+            item.className = 'data-item';
+            item.innerHTML = `
+              <span><strong>${kursi}</strong> — ${nama}</span>
+              <button class="hapus-item" onclick="hapusKursi('${bus}','${kursi}')">Hapus</button>
+            `;
+            dataList.appendChild(item);
+          }
+        }
+      }
+      
+      if (!adaData) {
+        dataList.innerHTML = '<p style="color:#888; text-align:center;">Belum ada data pemesanan</p>';
+      }
+    }
+    
+    function hapusKursi(bus, kursi) {
+      if (confirm(`Yakin ingin menghapus kursi ${kursi} di ${bus}?`)) {
+        delete semuaData[bus][kursi];
+        simpanSemuaData();
+        tampilkanDataAdmin();
+        muatDataKursi();
+      }
+    }
+    
+    function hapusSemuaData() {
+      if (confirm('⚠️ Yakin ingin MENGHAPUS SEMUA data? Tindakan ini tidak bisa dibatalkan!')) {
+        semuaData = {};
+        simpanSemuaData();
+        tampilkanDataAdmin();
+        muatDataKursi();
+      }
+    }
+    
+    document.getElementById('kelas').onchange = function() {
+      selectedSeats = [];
+      document.getElementById('pesan').className = 'message';
+      document.getElementById('pesan').innerHTML = '';
+      buat

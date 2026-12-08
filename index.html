@@ -16,15 +16,19 @@
         <p class="bus-name" id="busName">Bus 1</p>
         <div id="loading" class="loading">Memuat data...</div>
 
+        <!-- Menu Admin -->
+        <div class="admin-panel">
+            <h4>🔧 Panel Admin</h4>
+            <div class="admin-form">
+                <input type="text" id="newBusName" placeholder="Nama Bus Baru (contoh: Bus 5)">
+                <button onclick="addNewBus()">Tambah Bus</button>
+            </div>
+        </div>
+
         <!-- Pilih Bus -->
         <div class="form-group">
             <label>Armada Bus</label>
-            <select id="busSelect">
-                <option value="bus1" selected>Bus 1</option>
-                <option value="bus2">Bus 2</option>
-                <option value="bus3">Bus 3</option>
-                <option value="bus4">Bus 4</option>
-            </select>
+            <select id="busSelect"></select>
         </div>
 
         <!-- Instruksi & Legenda -->

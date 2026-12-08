@@ -32,7 +32,14 @@ body {
     text-align: center;
     color: #555;
     font-size: 15px;
-    margin-bottom: 20px;
+    margin-bottom: 12px;
+}
+
+.loading {
+    text-align: center;
+    color: #666;
+    font-size: 13px;
+    margin-bottom: 16px;
 }
 
 .form-group {

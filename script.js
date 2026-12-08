@@ -1,109 +1,157 @@
-// Data kursi untuk setiap bus (50 kursi)
-let allBuses = {
-    bus1: Array(50).fill(null),
-    bus2: Array(50).fill(null),
-    bus3: Array(50).fill(null),
-    bus4: Array(50).fill(null)
+// Data: 13 baris × 4 kursi = 52 kursi (sesuai tampilan kamu)
+const ROWS = 13;
+const allBuses = {
+    bus1: {},
+    bus2: {},
+    bus3: {},
+    bus4: {}
 };
 
-let selectedSeats = [];
 let currentBus = "bus1";
+let selectedSeats = new Set();
 
-// Muat data dari localStorage saat halaman dibuka
-function loadData() {
-    const saved = localStorage.getItem("busBookings");
-    if (saved) {
-        allBuses = JSON.parse(saved);
-    }
-}
-
-// Simpan data ke localStorage
+// Simpan & Muat Data
 function saveData() {
-    localStorage.setItem("busBookings", JSON.stringify(allBuses));
+    localStorage.setItem("busBookingData", JSON.stringify(allBuses));
 }
 
-// Ganti bus yang dipilih
-document.getElementById("busNumber").addEventListener("change", function() {
-    currentBus = this.value;
-    selectedSeats = [];
-    renderSeats();
-});
+function loadData() {
+    const saved = localStorage.getItem("busBookingData");
+    if (saved) Object.assign(allBuses, JSON.parse(saved));
+}
 
-// Render denah kursi
+// Format nama kursi: 1A, 1B, 1C, 1D
+function getSeatId(row, side) {
+    const labels = side === 'left' ? ['A', 'B'] : ['C', 'D'];
+    return `${row}${labels[0]}`, `${row}${labels[1]}`;
+}
+
+// Render Denah
 function renderSeats() {
-    const seatMap = document.getElementById("seatMap");
-    seatMap.innerHTML = "";
+    const grid = document.getElementById("seatGrid");
+    grid.innerHTML = "";
 
-    for (let i = 0; i < 50; i++) {
-        const seat = document.createElement("div");
-        seat.className = "seat";
-        
-        if (allBuses[currentBus][i]) {
-            seat.classList.add("booked");
-            seat.innerHTML = `<strong>${i + 1}</strong><br>${allBuses[currentBus][i]}`;
-        } else {
-            seat.innerHTML = `<strong>${i + 1}</strong>`;
-            seat.onclick = function() {
-                toggleSeat(i);
-            };
-        }
+    for (let row = 1; row <= ROWS; row++) {
+        // Kiri: A, B
+        const leftGroup = document.createElement("div");
+        leftGroup.className = "seat-group";
 
-        // Jika kursi dipilih
-        if (selectedSeats.includes(i)) {
-            seat.classList.add("selected");
-        }
+        ["A", "B"].forEach(lbl => {
+            const id = `${row}${lbl}`;
+            leftGroup.appendChild(createSeatElement(id));
+        });
 
-        seatMap.appendChild(seat);
+        // Tengah: nomor baris
+        const mid = document.createElement("div");
+        mid.style.textAlign = "center";
+        mid.style.fontSize = "11px";
+        mid.style.color = "#999";
+        mid.textContent = row;
+
+        // Kanan: C, D
+        const rightGroup = document.createElement("div");
+        rightGroup.className = "seat-group";
+
+        ["C", "D"].forEach(lbl => {
+            const id = `${row}${lbl}`;
+            rightGroup.appendChild(createSeatElement(id));
+        });
+
+        grid.appendChild(leftGroup);
+        grid.appendChild(mid);
+        grid.appendChild(rightGroup);
     }
+
+    updateButtonState();
 }
 
-// Pilih / batal pilih kursi
-function toggleSeat(seatIndex) {
-    const pos = selectedSeats.indexOf(seatIndex);
-    if (pos === -1) {
-        selectedSeats.push(seatIndex);
+// Buat Elemen Kursi
+function createSeatElement(id) {
+    const el = document.createElement("div");
+    el.dataset.id = id;
+
+    const bookedName = allBuses[currentBus][id];
+
+    if (bookedName) {
+        el.className = "seat booked";
+        el.innerHTML = `<span class="no">${id}</span><span class="name">${bookedName}</span>`;
+    } else if (selectedSeats.has(id)) {
+        el.className = "seat selected";
+        el.innerHTML = `<span class="no">${id}</span>`;
+        el.onclick = () => toggleSeat(id);
     } else {
-        selectedSeats.splice(pos, 1);
+        el.className = "seat available";
+        el.innerHTML = `<span class="no">${id}</span>`;
+        el.onclick = () => toggleSeat(id);
     }
+    return el;
+}
+
+// Pilih / Batal Kursi
+function toggleSeat(id) {
+    if (selectedSeats.has(id)) selectedSeats.delete(id);
+    else selectedSeats.add(id);
     renderSeats();
 }
 
-// Proses pemesanan
-function bookSeats() {
-    const nameInput = document.getElementById("name");
+// Update Tombol Aktif/Tidak
+function updateButtonState() {
+    const btn = document.getElementById("confirmBtn");
+    const name = document.getElementById("nameInput").value.trim();
+    if (selectedSeats.size > 0 && name) {
+        btn.classList.add("active");
+    } else {
+        btn.classList.remove("active");
+    }
+}
+
+// Konfirmasi Pemesanan
+function confirmBooking() {
+    const nameInput = document.getElementById("nameInput");
     const name = nameInput.value.trim();
 
     if (!name) {
-        alert("Silakan isi nama pemesan!");
+        alert("⚠️ Silakan isi nama pemesan!");
+        return;
+    }
+    if (selectedSeats.size === 0) {
+        alert("⚠️ Silakan pilih kursi terlebih dahulu!");
         return;
     }
 
-    if (selectedSeats.length === 0) {
-        alert("Silakan pilih minimal 1 kursi!");
-        return;
-    }
-
-    // Cek apakah ada kursi yang sudah terpesan (double check)
-    for (let seatIndex of selectedSeats) {
-        if (allBuses[currentBus][seatIndex]) {
-            alert(`Kursi nomor ${seatIndex + 1} sudah dipesan orang lain!`);
-            selectedSeats = [];
+    // Cek ulang apakah ada yang tiba-tiba terpesan
+    for (const id of selectedSeats) {
+        if (allBuses[currentBus][id]) {
+            alert(`❌ Kursi ${id} sudah dipesan orang lain!`);
+            selectedSeats.clear();
             renderSeats();
             return;
         }
     }
 
-    // Pesan semua kursi sekaligus
-    for (let seatIndex of selectedSeats) {
-        allBuses[currentBus][seatIndex] = name;
-    }
-
+    // Simpan semua
+    selectedSeats.forEach(id => {
+        allBuses[currentBus][id] = name;
+    });
     saveData();
-    selectedSeats = [];
+
+    alert(`✅ Berhasil!\n${selectedSeats.size} kursi atas nama ${name}`);
+    selectedSeats.clear();
     nameInput.value = "";
     renderSeats();
-    alert(`✅ Berhasil memesan ${selectedSeats.length === 0 ? "semua" : ""} kursi untuk ${name}!`);
 }
+
+// Ganti Bus
+document.getElementById("busSelect").addEventListener("change", e => {
+    currentBus = e.target.value;
+    const busNames = { bus1: "Bus 1", bus2: "Bus 2", bus3: "Bus 3", bus4: "Bus 4" };
+    document.getElementById("busName").textContent = busNames[currentBus];
+    selectedSeats.clear();
+    renderSeats();
+});
+
+// Aktifkan tombol saat nama diketik
+document.getElementById("nameInput").addEventListener("input", updateButtonState);
 
 // Inisialisasi
 loadData();

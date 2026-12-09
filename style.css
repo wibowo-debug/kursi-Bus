@@ -10,15 +10,22 @@ body {
     padding: 20px;
     display: flex;
     justify-content: center;
+    min-height: 100vh;
 }
 
 .card {
     background: #ffffff;
     border-radius: 16px;
-    padding: 28px;
+    padding: 30px;
     width: 100%;
-    max-width: 420px;
+    max-width: 440px;
     box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+
+.header-icon {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 8px;
 }
 
 .title {
@@ -77,19 +84,26 @@ select, input {
     flex-wrap: wrap;
 }
 
-.box {
-    display: inline-block;
-    width: 14px;
-    height: 14px;
-    border-radius: 3px;
-    border: 1px solid #ccc;
-    margin-right: 4px;
-    vertical-align: middle;
+.legend label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: default;
 }
 
-.box.available { background: #ffffff; }
-.box.selected { background: #3b82f6; border-color: #3b82f6; }
-.box.booked { background: #d1fae5; border-color: #10b981; }
+.legend-checkbox {
+    width: 14px;
+    height: 14px;
+    accent-color: #66bb6a;
+}
+
+.legend-checkbox.selected-box {
+    accent-color: #3b82f6;
+}
+
+.legend-checkbox.booked-box {
+    accent-color: #10b981;
+}
 
 .direction-label {
     text-align: center;
@@ -100,9 +114,9 @@ select, input {
 
 .seat-grid {
     display: grid;
-    grid-template-columns: auto 32px auto;
+    grid-template-columns: auto 40px auto;
     justify-content: center;
-    gap: 6px 16px;
+    gap: 4px 12px;
 }
 
 .seat-group {
@@ -111,18 +125,26 @@ select, input {
     gap: 6px;
 }
 
+.row-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #999;
+}
+
 .seat {
-    width: 62px;
-    height: 46px;
-    border-radius: 6px;
+    width: 56px;
+    height: 44px;
+    border-radius: 4px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
     transition: all 0.2s;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #d1d5db;
     background: #ffffff;
 }
 
@@ -150,8 +172,8 @@ select, input {
 }
 
 .seat .name {
-    font-size: 10px;
-    max-width: 56px;
+    font-size: 9px;
+    max-width: 50px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -180,8 +202,7 @@ select, input {
     background: #1d4ed8;
 }
 
-
-/* === Tambahan untuk bagian Admin === */
+/* === Admin Styles === */
 .admin-page {
     display: none;
 }

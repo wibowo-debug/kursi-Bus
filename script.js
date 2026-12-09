@@ -1,14 +1,14 @@
 // ==========================================
 // 🔧 ISI KONFIGURASI FIREBASE KAMU DI BAWAH INI!
 // ==========================================
-const firebaseConfig = {
-  apiKey: "AIzaSyDMqK40Ua35xh6Aim5e9Jr92n8FU4JrM2I",
-  authDomain: "wibowo-ns.firebaseapp.com",
-  projectId: "wibowo-ns",
-  storageBucket: "wibowo-ns.firebasestorage.app",
-  messagingSenderId: "205467624789",
-  appId: "1:205467624789:web:e16c9a2963f2017d4ebbdc",
-  measurementId: "G-K26BR0MV5X"
+const firebaseConfig = { 
+  apiKey: "AIzaSyAmB0fu2iszathVCmelVm00BHgJH1dfnKE", 
+  authDomain: "bus-doni.firebaseapp.com", 
+  projectId: "bus-doni", 
+  storageBucket: "bus-doni.firebasestorage.app", 
+  messagingSenderId: "458526899011", 
+  appId: "1:458526899011:web:996d169edf922bc35d4df6", 
+  measurementId: "G-F5ST04BQHT" 
 };
 const ADMIN_PASSWORD = "admin123"; // ⚠️ Ganti password ini!
 

@@ -10,7 +10,6 @@ const firebaseConfig = {
   appId: "1:205467624789:web:e16c9a2963f2017d4ebbdc",
   measurementId: "G-K26BR0MV5X"
 };
-
 const ADMIN_PASSWORD = "admin123"; // ⚠️ Ganti password ini!
 
 firebase.initializeApp(firebaseConfig);

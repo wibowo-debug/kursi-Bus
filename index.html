@@ -11,7 +11,8 @@
 <body>
     <!-- Halaman Utama: Pemesanan -->
     <div class="card" id="bookingPage">
-        <h2 class="title">🚌 Pemesanan Tempat Duduk</h2>
+        <div class="header-icon">🚌</div>
+        <h2 class="title">Pemesanan Tempat Duduk</h2>
         <p class="bus-name" id="busName">Bus 1</p>
         <div id="loading" class="loading">Memuat data...</div>
 
@@ -25,11 +26,11 @@
             </select>
         </div>
 
-        <p class="instruction">Pilih Tempat Duduk yang tersedia</p>
+        <p class="instruction">2. Pilih Tempat Duduk (bisa pilih beberapa sekaligus!)</p>
         <div class="legend">
-            <span><span class="box available"></span> Tersedia</span>
-            <span><span class="box selected"></span> Dipilih</span>
-            <span><span class="box booked"></span> Sudah Diisi</span>
+            <label><input type="checkbox" class="legend-checkbox" checked disabled> Tersedia</label>
+            <label><input type="checkbox" class="legend-checkbox selected-box" checked disabled> Dipilih</label>
+            <label><input type="checkbox" class="legend-checkbox booked-box" checked disabled> Sudah Diisi</label>
         </div>
 
         <div class="direction-label">⬆️ DEPAN</div>

@@ -11,9 +11,6 @@ const firebaseConfig = {
   measurementId: "G-K26BR0MV5X"
 };
 
-// ==========================================
-// 🔧 ISI KONFIGURASI FIREBASE DAN PASSWORD
-// ==========================================
 const ADMIN_PASSWORD = "admin123"; // ⚠️ Ganti password ini!
 
 firebase.initializeApp(firebaseConfig);
@@ -113,12 +110,13 @@ async function clearSeat(busId, seatId) {
     }
 }
 
-// === Render Denah Kursi ===
+// === Render Denah Kursi — Persis Seperti Gambar ===
 function renderSeats() {
     const grid = document.getElementById("seatGrid");
     grid.innerHTML = "";
 
     for (let row = 1; row <= ROWS; row++) {
+        // Kelompok kiri: A, B
         const leftGroup = document.createElement("div");
         leftGroup.className = "seat-group";
         ["A", "B"].forEach(lbl => {
@@ -126,12 +124,12 @@ function renderSeats() {
             leftGroup.appendChild(createSeatElement(id));
         });
 
+        // Nomor baris di tengah
         const mid = document.createElement("div");
-        mid.style.textAlign = "center";
-        mid.style.fontSize = "11px";
-        mid.style.color = "#999";
+        mid.className = "row-number";
         mid.textContent = row;
 
+        // Kelompok kanan: C, D
         const rightGroup = document.createElement("div");
         rightGroup.className = "seat-group";
         ["C", "D"].forEach(lbl => {
@@ -223,15 +221,3 @@ async function confirmBooking() {
         alert("❌ Gagal menyimpan!");
     }
 }
-
-document.getElementById("busSelect").addEventListener("change", e => {
-    currentBus = e.target.value;
-    const busNames = { bus1: "Bus 1", bus2: "Bus 2", bus3: "Bus 3", bus4: "Bus 4" };
-    document.getElementById("busName").textContent = busNames[currentBus];
-    selectedSeats.clear();
-    listenToBus(currentBus);
-});
-
-document.getElementById("nameInput").addEventListener("input", updateButtonState);
-
-listenToBus(currentBus);

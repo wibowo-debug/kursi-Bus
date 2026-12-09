@@ -11,16 +11,60 @@ const firebaseConfig = {
   measurementId: "G-K26BR0MV5X"
 };
 
-// Inisialisasi Firebase
+
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
-// Konfigurasi Kursi
 const ROWS = 13;
-let currentBus = "bus1";
+let currentBus = "";
 let selectedSeats = new Set();
 let seatData = {};
 let unsubscribe = null;
+let busList = [];
+
+// === Muat Daftar Bus ===
+async function loadBusList() {
+    const snapshot = await db.collection("busList").get();
+    busList = [];
+    snapshot.forEach(doc => {
+        busList.push(doc.data().id);
+    });
+    renderBusSelect();
+    if (busList.length > 0) {
+        currentBus = busList[0];
+        listenToBus(currentBus);
+    }
+}
+
+// === Render Dropdown Bus ===
+function renderBusSelect() {
+    const select = document.getElementById("busSelect");
+    select.innerHTML = "";
+    busList.forEach(busId => {
+        const opt = document.createElement("option");
+        opt.value = busId;
+        opt.textContent = busId;
+        select.appendChild(opt);
+    });
+}
+
+// === 🆕 Admin: Tambah Bus Baru ===
+async function addNewBus() {
+    const input = document.getElementById("newBusName");
+    const newBusId = input.value.trim();
+    if (!newBusId) {
+        alert("⚠️ Masukkan nama bus!");
+        return;
+    }
+    if (busList.includes(newBusId)) {
+        alert("❌ Bus ini sudah ada!");
+        return;
+    }
+    await db.collection("busList").doc(newBusId).set({ id: newBusId });
+    input.value = "";
+    await loadBusList();
+    alert(`✅ Bus "${newBusId}" berhasil ditambahkan!`);
+}
 
 // === Render Denah Kursi ===
 function renderSeats() {
@@ -28,7 +72,6 @@ function renderSeats() {
     grid.innerHTML = "";
 
     for (let row = 1; row <= ROWS; row++) {
-        // Kiri: A, B
         const leftGroup = document.createElement("div");
         leftGroup.className = "seat-group";
         ["A", "B"].forEach(lbl => {
@@ -36,14 +79,12 @@ function renderSeats() {
             leftGroup.appendChild(createSeatElement(id));
         });
 
-        // Tengah: nomor baris
         const mid = document.createElement("div");
         mid.style.textAlign = "center";
         mid.style.fontSize = "11px";
         mid.style.color = "#999";
         mid.textContent = row;
 
-        // Kanan: C, D
         const rightGroup = document.createElement("div");
         rightGroup.className = "seat-group";
         ["C", "D"].forEach(lbl => {
@@ -66,7 +107,8 @@ function createSeatElement(id) {
 
     if (bookedName) {
         el.className = "seat booked";
-        el.innerHTML = `<span class="no">${id}</span><span class="name">${bookedName}</span>`;
+        el.innerHTML = `<span class="no">${id}</span><span class="name" title="Admin: Klik untuk batalkan">${bookedName}</span>`;
+        el.onclick = () => cancelSeat(id, bookedName);
     } else if (selectedSeats.has(id)) {
         el.className = "seat selected";
         el.innerHTML = `<span class="no">${id}</span>`;
@@ -79,21 +121,34 @@ function createSeatElement(id) {
     return el;
 }
 
-// === Pilih/Batal Kursi ===
+// === 🔓 Admin: Batalkan Pemesanan ===
+async function cancelSeat(id, name) {
+    if (!confirm(`❌ [ADMIN] Batalkan pesanan kursi ${id} atas nama "${name}"?`)) return;
+
+    try {
+        const docRef = db.collection("buses").doc(currentBus);
+        await docRef.update({
+            [id]: firebase.firestore.FieldValue.delete()
+        });
+        alert(`✅ Kursi ${id} sudah dibatalkan!`);
+    } catch (error) {
+        console.error("Error:", error);
+        alert("❌ Gagal membatalkan! Coba lagi.");
+    }
+}
+
 function toggleSeat(id) {
     if (selectedSeats.has(id)) selectedSeats.delete(id);
     else selectedSeats.add(id);
     renderSeats();
 }
 
-// === Update Tombol Konfirmasi ===
 function updateButtonState() {
     const btn = document.getElementById("confirmBtn");
     const name = document.getElementById("nameInput").value.trim();
     btn.classList.toggle("active", selectedSeats.size > 0 && name);
 }
 
-// === Dengarkan Perubahan Data dari Firebase (Realtime) ===
 function listenToBus(busId) {
     if (unsubscribe) unsubscribe();
     document.getElementById("loading").style.display = "block";
@@ -111,7 +166,7 @@ function listenToBus(busId) {
     );
 }
 
-// === Konfirmasi Pemesanan ===
+// === ✅ Konfirmasi Pemesanan dengan Aturan Baru ===
 async function confirmBooking() {
     const nameInput = document.getElementById("nameInput");
     const name = nameInput.value.trim();
@@ -119,7 +174,22 @@ async function confirmBooking() {
     if (!name) { alert("⚠️ Silakan isi nama pemesan!"); return; }
     if (selectedSeats.size === 0) { alert("⚠️ Silakan pilih kursi terlebih dahulu!"); return; }
 
-    // Cek ulang: apakah ada kursi yang baru saja dipesan orang lain
+    // 🔍 Cek apakah nama ini SUDAH pernah memesan kursi di bus ini
+    let alreadyBookedSeats = [];
+    for (const [seatId, bookedName] of Object.entries(seatData)) {
+        if (bookedName === name) {
+            alreadyBookedSeats.push(seatId);
+        }
+    }
+
+    if (alreadyBookedSeats.length > 0) {
+        alert(`❌ Nama "${name}" SUDAH memesan ${alreadyBookedSeats.length} kursi!\n\nKamu TIDAK BOLEH menambah kursi sendiri.\nSilakan hubungi admin!`);
+        selectedSeats.clear();
+        renderSeats();
+        return;
+    }
+
+    // Cek ulang apakah ada kursi yang baru saja dipesan orang lain
     for (const id of selectedSeats) {
         if (seatData[id]) {
             alert(`❌ Kursi ${id} baru saja dipesan orang lain!\nSilakan pilih kursi lain.`);
@@ -130,7 +200,6 @@ async function confirmBooking() {
     }
 
     try {
-        // Simpan ke Firestore
         const updates = {};
         selectedSeats.forEach(id => updates[id] = name);
         await db.collection("buses").doc(currentBus).set(updates, { merge: true });
@@ -146,16 +215,14 @@ async function confirmBooking() {
 }
 
 // === Ganti Bus ===
-document.getElementById("busSelect").addEventListener("change", e => {
+document.getElementById("busSelect").addEventListener("change", async e => {
     currentBus = e.target.value;
-    const busNames = { bus1: "Bus 1", bus2: "Bus 2", bus3: "Bus 3", bus4: "Bus 4" };
-    document.getElementById("busName").textContent = busNames[currentBus];
+    document.getElementById("busName").textContent = currentBus;
     selectedSeats.clear();
     listenToBus(currentBus);
 });
 
-// === Aktifkan tombol saat nama diketik ===
 document.getElementById("nameInput").addEventListener("input", updateButtonState);
 
 // === Inisialisasi ===
-listenToBus(currentBus);
+loadBusList();

@@ -11,50 +11,52 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
-    <div class="card">
-        <h2 class="title">🚌 Pemesanan Tempat Duduk</h2>
-        <p class="bus-name" id="busName">Bus 1</p>
-        <div id="loading" class="loading">Memuat data...</div>
+    <div class="container">
+        <div class="card">
+            <h2 class="title">🚌 Pemesanan Tempat Duduk Bus</h2>
+            <p class="bus-name" id="busName">Pilih Bus</p>
+            <div id="loading" class="loading">Memuat data...</div>
 
-        <!-- Menu Admin -->
-        <div class="admin-panel">
-            <h4>🔧 Panel Admin</h4>
-            <div class="admin-form">
-                <input type="text" id="newBusName" placeholder="Nama Bus Baru (contoh: Bus 5)">
-                <button onclick="addNewBus()">Tambah Bus</button>
+            <!-- Panel Admin -->
+            <div class="admin-panel">
+                <h4>🔧 Panel Admin</h4>
+                <div class="admin-form">
+                    <input type="text" id="newBusName" placeholder="Nama Bus Baru (contoh: Bus 5)">
+                    <button onclick="addNewBus()">Tambah Bus</button>
+                </div>
             </div>
+
+            <!-- Pilih Bus -->
+            <div class="form-group">
+                <label>Armada Bus</label>
+                <select id="busSelect" onchange="changeBus()"></select>
+            </div>
+
+            <!-- Instruksi & Legenda -->
+            <p class="instruction">2. Pilih Tempat Duduk (bisa pilih beberapa sekaligus!)</p>
+            <div class="legend">
+                <span><span class="box available"></span> Tersedia</span>
+                <span><span class="box selected"></span> Dipilih</span>
+                <span><span class="box booked"></span> Sudah Diisi</span>
+            </div>
+
+            <!-- Label Depan -->
+            <div class="direction-label">⬆️ DEPAN</div>
+
+            <!-- Denah Kursi -->
+            <div class="seat-grid" id="seatGrid"></div>
+
+            <!-- Label Belakang -->
+            <div class="direction-label">⬇️ BELAKANG</div>
+
+            <!-- Form Nama & Tombol -->
+            <div class="form-group">
+                <label>Masukkan Nama Pemesan</label>
+                <input type="text" id="nameInput" placeholder="Ketik nama di sini...">
+            </div>
+
+            <button class="confirm-btn" id="confirmBtn" onclick="confirmBooking()">Konfirmasi Pemesanan</button>
         </div>
-
-        <!-- Pilih Bus -->
-        <div class="form-group">
-            <label>Armada Bus</label>
-            <select id="busSelect"></select>
-        </div>
-
-        <!-- Instruksi & Legenda -->
-        <p class="instruction">2. Pilih Tempat Duduk (bisa pilih beberapa sekaligus!)</p>
-        <div class="legend">
-            <span><span class="box available"></span> Tersedia</span>
-            <span><span class="box selected"></span> Dipilih</span>
-            <span><span class="box booked"></span> Sudah Diisi</span>
-        </div>
-
-        <!-- Label Depan -->
-        <div class="direction-label">⬆️ DEPAN</div>
-
-        <!-- Denah Kursi -->
-        <div class="seat-grid" id="seatGrid"></div>
-
-        <!-- Label Belakang -->
-        <div class="direction-label">⬇️ BELAKANG</div>
-
-        <!-- Form Nama & Tombol -->
-        <div class="form-group">
-            <label>Masukkan Nama Pemesan</label>
-            <input type="text" id="nameInput" placeholder="Ketik nama di sini...">
-        </div>
-
-        <button class="confirm-btn" id="confirmBtn" onclick="confirmBooking()">Konfirmasi Pemesanan</button>
     </div>
 
     <script src="script.js"></script>

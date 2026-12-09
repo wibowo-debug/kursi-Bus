@@ -220,3 +220,19 @@ async function confirmBooking() {
         alert("❌ Gagal menyimpan!");
     }
 }
+// === Inisialisasi Saat Halaman Siap ===
+document.addEventListener("DOMContentLoaded", function() {
+    // Muat data bus yang pertama
+    listenToBus(currentBus);
+    
+    // Ganti bus saat pilihan berubah
+    document.getElementById("busSelect").addEventListener("change", function() {
+        currentBus = this.value;
+        selectedSeats.clear();
+        listenToBus(currentBus);
+    });
+    
+    // Perbarui tombol saat nama diisi
+    document.getElementById("nameInput").addEventListener("input", updateButtonState);
+});
+

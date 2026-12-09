@@ -1302,24 +1302,22 @@
         // 6. COMMITTEE MANIFEST & EXPORT
         // ==========================================
         function switchMainTab(tab) {
+            if (tab === 'manifest') {
+                // Minta password dulu sebelum buka rekap
+                openPasswordModal();
+                return;
+            }
+            
             const viewBooking = document.getElementById('view-booking');
             const viewManifest = document.getElementById('view-manifest');
             const btnBooking = document.getElementById('tab-btn-booking');
             const btnManifest = document.getElementById('tab-btn-manifest');
 
-            if (tab === 'booking') {
-                viewBooking.classList.remove('hidden');
-                viewManifest.classList.add('hidden');
-                btnBooking.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-emerald-950 shadow';
-                btnManifest.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white';
-            } else {
-                viewBooking.classList.add('hidden');
-                viewManifest.classList.remove('hidden');
-                btnManifest.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-emerald-950 shadow';
-                btnBooking.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white';
-                renderManifestTable();
+            viewBooking.classList.remove('hidden');
+            viewManifest.classList.add('hidden');
+            btnBooking.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-emerald-950 shadow';
+            btnManifest.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white';
             }
-        }
 
         function updateManifestStats() {
             const totalCapacity = BUSES.reduce((acc, b) => acc + b.capacity, 0); // 200
@@ -1776,6 +1774,112 @@
         }
 
         window.addEventListener('DOMContentLoaded', initApp);
+
+
+        // ==========================================
+// PASSWORD PROTECTION FOR MANIFEST
+// ==========================================
+const ADMIN_PASSWORD = "rihlah2026"; // 🔑 Ganti dengan password kamu
+
+function openPasswordModal() {
+    const modal = document.getElementById('modal-password');
+    const input = document.getElementById('admin-password-input');
+    const error = document.getElementById('password-error');
+    
+    input.value = '';
+    error.classList.add('hidden');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    lucide.createIcons();
+    setTimeout(() => input.focus(), 100);
+}
+
+function togglePasswordVisibility() {
+    const input = document.getElementById('admin-password-input');
+    const icon = document.getElementById('eye-icon');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+    } else {
+        input.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+    }
+    lucide.createIcons();
+}
+
+function checkAdminPassword() {
+    const input = document.getElementById('admin-password-input');
+    const error = document.getElementById('password-error');
+    const entered = input.value;
+    
+    if (entered === ADMIN_PASSWORD) {
+        // Password benar — buka rekap
+        closeModal('modal-password');
+        showManifestTab();
+    } else {
+        // Password salah — tampilkan error
+        error.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+    }
+}
+
+function showManifestTab() {
+    const viewBooking = document.getElementById('view-booking');
+    const viewManifest = document.getElementById('view-manifest');
+    const btnBooking = document.getElementById('tab-btn-booking');
+    const btnManifest = document.getElementById('tab-btn-manifest');
+
+    viewBooking.classList.add('hidden');
+    viewManifest.classList.remove('hidden');
+    btnManifest.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-emerald-950 shadow';
+    btnBooking.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white';
+    renderManifestTable();
+}
+
+// Izinkan tekan Enter untuk konfirmasi password
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !document.getElementById('modal-password').classList.contains('hidden')) {
+        checkAdminPassword();
+    }
+});
+
     </script>
+    <!-- MODAL: PASSWORD ADMIN UNTUK REKAP PANITIA -->
+<div id="modal-password" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="text-center space-y-2">
+            <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                <i data-lucide="lock" class="w-7 h-7"></i>
+            </div>
+            <h4 class="font-bold text-slate-800 text-lg">Akses Terbatas</h4>
+            <p class="text-sm text-slate-500">Masukkan password untuk membuka Rekap Panitia</p>
+        </div>
+        
+        <div>
+            <label for="admin-password-input" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                    <i data-lucide="key" class="w-4 h-4"></i>
+                </span>
+                <input type="password" id="admin-password-input" placeholder="Masukkan password..."
+                    class="w-full pl-9 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                    <i id="eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p id="password-error" class="text-red-500 text-xs mt-1 hidden">Password salah, coba lagi!</p>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+            <button type="button" onclick="closeModal('modal-password')" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition">
+                Batal
+            </button>
+            <button type="button" onclick="checkAdminPassword()" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition">
+                Buka Rekap
+            </button>
+        </div>
+    </div>
+</div>
 </body>
 </html>

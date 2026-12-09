@@ -2,75 +2,1780 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pemesanan Tempat Duduk Bus</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <title>Rihlah Nashrus Sunnah Kota Madiun - Sistem Pemilihan Kursi Bus</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f4f7f6;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #059669;
+            border-radius: 10px;
+        }
+
+        /* Boarding Pass Ticket Cutout Effect */
+        .ticket-cutout {
+            position: relative;
+        }
+        .ticket-cutout::before,
+        .ticket-cutout::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background-color: rgba(15, 23, 42, 0.75); /* Match modal backdrop */
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+        .ticket-cutout::before {
+            left: -12px;
+        }
+        .ticket-cutout::after {
+            right: -12px;
+        }
+
+        /* Seat Animation */
+        .seat-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .seat-btn:not(:disabled):active {
+            transform: scale(0.92);
+        }
+
+        /* Print Styles for Seatmap */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-seatmap-card,
+            #printable-seatmap-card * {
+                visibility: visible;
+            }
+            #printable-seatmap-card {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                max-width: 100%;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
 </head>
-<body>
-    <p style="display:none">Versi: 2026-12-09-1635</p>
-    <!-- Halaman Utama: Pemesanan -->
-    <div class="card" id="bookingPage">
-        <div class="header-icon">🚌</div>
-        <h2 class="title">Pemesanan Tempat Duduk</h2>
-        <p class="bus-name" id="busName">Bus 1</p>
-        <div id="loading" class="loading">Memuat data...</div>
+<body class="text-slate-800 antialiased pb-16">
 
-        <div class="form-group">
-            <label>Armada Bus</label>
-            <select id="busSelect">
-                <option value="bus1" selected>Bus 1</option>
-                <option value="bus2">Bus 2</option>
-                <option value="bus3">Bus 3</option>
-                <option value="bus4">Bus 4</option>
-                <option value="bus5">Bus 5</option>
-            </select>
+    <!-- Top Navigation / Header (KAI Access Inspired Emerald & Gold Theme) -->
+    <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                    <!-- Official Logo Pondok Pesantren Nashrus Sunnah Kota Madiun -->
+                    <div class="rns-logo-slot w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 drop-shadow-md flex items-center justify-center">
+                        <!-- Rendered via JS SVG / Custom Logo -->
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider bg-emerald-700/80 border border-emerald-500/40 px-2 py-0.5 rounded-full text-amber-300">
+                                Official E-Ticketing
+                            </span>
+                            <span class="text-xs text-emerald-200 hidden sm:inline">• Pondok Pesantren Nashrus Sunnah</span>
+                        </div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight mt-0.5">
+                            Rihlah Nashrus Sunnah Kota Madiun
+                        </h1>
+                        <p class="text-xs text-emerald-100/90 font-medium">
+                            Sistem Pemilihan Kursi & Pemesanan Bus Rekreasi Guru & Karyawan
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <div class="flex bg-emerald-950/60 p-1 rounded-xl border border-emerald-700/50 self-start sm:self-center">
+                    <button onclick="switchMainTab('booking')" id="tab-btn-booking" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-emerald-950 shadow">
+                        <i data-lucide="armchair" class="w-4 h-4"></i>
+                        <span>Pilih Kursi</span>
+                    </button>
+                    <button onclick="switchMainTab('manifest')" id="tab-btn-manifest" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white">
+                        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                        <span>Rekap Panitia</span>
+                        <span id="badge-total-booked" class="bg-emerald-700 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-4 pt-6">
+
+        <!-- Trip Info Banner (KAI Access Route Card Style) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4 w-full md:w-auto">
+                <div class="flex flex-col">
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase">Titik Kumpul</span>
+                    <span class="font-bold text-slate-800 text-sm sm:text-base">NASHRUS SUNNAH</span>
+                    <span class="text-xs text-slate-500">Kota Madiun • Senin, 21 Des 2026 (06.00 WIB)</span>
+                </div>
+                <div class="flex-1 md:w-28 flex flex-col items-center px-2">
+                    <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full mb-1">21 Des 2026</span>
+                    <div class="w-full flex items-center gap-1">
+                        <div class="w-2 h-2 rounded-full bg-emerald-600"></div>
+                        <div class="flex-1 border-t-2 border-dashed border-emerald-400"></div>
+                        <i data-lucide="navigation" class="w-3.5 h-3.5 text-amber-500 rotate-90"></i>
+                        <div class="flex-1 border-t-2 border-dashed border-emerald-400"></div>
+                        <div class="w-2 h-2 rounded-full bg-amber-500"></div>
+                    </div>
+                </div>
+                <div class="flex flex-col text-right md:text-left">
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase">Tujuan Wisata</span>
+                    <span class="font-bold text-slate-800 text-sm sm:text-base">DESTINASI RIHLAH</span>
+                    <span class="text-xs text-slate-500">Guru, Karyawan & Keluarga</span>
+                </div>
+            </div>
+
+            <!-- Armada Bus Selector -->
+            <div class="w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase">Pilih Armada Bus (4 Bus):</label>
+                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                        Total 200 Kursi
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2" id="bus-selector-container">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+            </div>
         </div>
 
-        <p class="instruction">2. Pilih Tempat Duduk (bisa pilih beberapa sekaligus!)</p>
-        <div class="legend">
-            <label><input type="checkbox" class="legend-checkbox" checked disabled> Tersedia</label>
-            <label><input type="checkbox" class="legend-checkbox selected-box" checked disabled> Dipilih</label>
-            <label><input type="checkbox" class="legend-checkbox booked-box" checked disabled> Sudah Diisi</label>
+        <!-- VIEW 1: SEAT SELECTION & BOOKING FORM -->
+        <div id="view-booking" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Column: Interactive Bus Seat Map (7 cols) -->
+            <div id="printable-seatmap-card" class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <!-- Bus Header Bar -->
+                <div class="bg-slate-50 border-b border-slate-200/80 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="rns-logo-slot w-10 h-10 flex-shrink-0"></div>
+                        <div>
+                            <h2 id="active-bus-title" class="font-bold text-slate-800 text-base sm:text-lg flex items-center gap-2">
+                                Bus 1
+                            </h2>
+                            <p id="active-bus-subtitle" class="text-xs text-slate-500">Konfigurasi 2-2 (Baris 1–12 + 13C–13D) • 50 Kursi</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs font-semibold">
+                        <span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">
+                            Kosong: <strong id="count-available">50</strong>
+                        </span>
+                        <span class="bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
+                            Terisi: <strong id="count-occupied">0</strong>
+                        </span>
+                        <button type="button" onclick="printSeatMap()" title="Cetak Denah Kursi & Nama" class="no-print p-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 rounded-lg transition">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Legend Status -->
+                <div class="px-5 py-3 bg-white border-b border-slate-100 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs font-medium text-slate-600">
+                    <div class="flex items-center gap-2">
+                        <div class="w-5 h-5 rounded-md bg-emerald-50 border-2 border-emerald-500 shadow-xs"></div>
+                        <span>Kosong (Tersedia)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-5 h-5 rounded-md bg-amber-500 border-2 border-amber-600 shadow-xs"></div>
+                        <span>Dipilih</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-5 h-5 rounded-md bg-slate-200 border-2 border-slate-400"></div>
+                        <span>Terisi (Nama tertera di kursi)</span>
+                    </div>
+                </div>
+
+                <!-- Bus Cabin Frame -->
+                <div class="p-3 sm:p-5 bg-slate-100/70 flex justify-center">
+                    <div class="w-full max-w-xl bg-white rounded-[2rem] border-4 border-slate-300 shadow-inner p-3 sm:p-5 relative">
+                        
+                        <!-- Front Windshield Curve Indicator -->
+                        <div class="w-2/3 h-1.5 bg-slate-200 rounded-full mx-auto mb-4"></div>
+
+                        <!-- Front Area: Door (Left) & Driver (Right) -->
+                        <div class="grid grid-cols-9 gap-1.5 sm:gap-2 pb-3.5 mb-3.5 border-b-2 border-dashed border-slate-200 items-center">
+                            <!-- Front Door -->
+                            <div class="col-span-4 flex items-center gap-1.5 bg-sky-50 border border-sky-200 text-sky-700 px-2.5 py-2 rounded-xl text-xs font-bold">
+                                <i data-lucide="door-open" class="w-4 h-4 flex-shrink-0"></i>
+                                <span>Pintu Depan</span>
+                            </div>
+                            <!-- Aisle -->
+                            <div class="col-span-1 text-center text-[9px] font-bold text-slate-300 uppercase">Lorong</div>
+                            <!-- Driver Seat -->
+                            <div class="col-span-4 flex items-center justify-end gap-1.5 bg-slate-800 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-xs">
+                                <span>Supir</span>
+                                <i data-lucide="life-buoy" class="w-4 h-4 text-amber-400 flex-shrink-0"></i>
+                            </div>
+                        </div>
+
+                        <!-- Seat Grid Container (Rows 1-12 A-D, Row 13 C-D) -->
+                        <div id="seat-map-grid" class="space-y-2">
+                            <!-- Seats rendered via JS -->
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Passenger Form & Summary (5 cols) -->
+            <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="bg-gradient-to-r from-emerald-800 to-teal-800 px-5 py-4 text-white">
+                        <h3 class="font-bold text-base flex items-center gap-2">
+                            <i data-lucide="user-check" class="w-5 h-5 text-amber-400"></i>
+                            Data Peserta Rihlah
+                        </h3>
+                        <p class="text-xs text-emerald-100 mt-0.5">Nama akan langsung muncul di dalam denah kursi</p>
+                    </div>
+
+                    <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="p-5 space-y-4">
+                        
+                        <!-- Selected Seats Display Box -->
+                        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold text-amber-900 uppercase tracking-wide">Kursi Dipilih (<span id="selected-bus-label">Bus 1</span>)</span>
+                                <button type="button" onclick="clearSelectedSeats()" id="btn-clear-seats" class="hidden text-[11px] font-semibold text-red-600 hover:underline">
+                                    Reset Pilihan
+                                </button>
+                            </div>
+                            <div id="selected-seats-pills" class="flex flex-wrap gap-1.5 min-h-[28px] items-center">
+                                <span class="text-xs text-slate-500 italic">Klik kursi kosong pada denah di samping...</span>
+                            </div>
+                        </div>
+
+                        <!-- Nama Lengkap Pemesan Utama -->
+                        <div>
+                            <label for="input-name" class="block text-xs font-bold text-slate-700 mb-1">
+                                Nama Lengkap Pemesan (Guru / Karyawan) <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                    <i data-lucide="user" class="w-4 h-4"></i>
+                                </span>
+                                <input type="text" id="input-name" required oninput="syncPrimaryNameToSeats()" placeholder="Contoh: Ust. Ahmad Fauzi"
+                                    class="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Per-Seat Passenger Names (Shown when > 1 seat selected) -->
+                        <div id="multi-seat-names-container" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-700">Nama Penumpang Tiap Kursi:</span>
+                                <button type="button" onclick="fillAllSeatsWithPrimaryName()" class="text-[11px] font-semibold text-emerald-700 hover:underline">
+                                    Samakan Semua
+                                </button>
+                            </div>
+                            <div id="multi-seat-inputs-list" class="space-y-2">
+                                <!-- Per-seat name inputs rendered dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Pilihan Kategori (2 Pilihan Saja: Guru / Karyawan) -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                                Status / Kategori Peserta <span class="text-red-500">*</span>
+                            </label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="input-unit-radio" value="Guru" required class="peer sr-only">
+                                    <div class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs sm:text-sm transition-all peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 peer-checked:shadow-xs hover:bg-slate-100">
+                                        <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-600"></i>
+                                        <span>Guru</span>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="input-unit-radio" value="Karyawan" required class="peer sr-only">
+                                    <div class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs sm:text-sm transition-all peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 peer-checked:shadow-xs hover:bg-slate-100">
+                                        <i data-lucide="briefcase" class="w-4 h-4 text-emerald-600"></i>
+                                        <span>Karyawan</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Submit CTA Button -->
+                        <button type="submit"
+                            class="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-sm rounded-xl shadow-md shadow-amber-500/25 flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+                            <i data-lucide="check-circle" class="w-5 h-5"></i>
+                            <span>Konfirmasi Pesanan</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Helpful Tips Card -->
+                <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-4 flex items-start gap-3">
+                    <i data-lucide="info" class="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5"></i>
+                    <div class="text-xs text-emerald-900 space-y-1">
+                        <p class="font-bold">Petunjuk Pemesanan:</p>
+                        <ul class="list-disc pl-4 space-y-0.5 text-emerald-800">
+                            <li>Tersedia <strong>4 armada bus</strong> dengan kapasitas masing-masing <strong>50 kursi</strong> (Total <strong>200 kursi</strong>: Baris 1–12 lengkap A–D, dan Baris 13 khusus 13C & 13D).</li>
+                            <li>Jika memilih lebih dari 1 kursi, Anda bisa menuliskan nama anggota keluarga di tiap kursinya agar langsung tampil di denah.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <div class="direction-label">⬆️ DEPAN</div>
-        <div class="seat-grid" id="seatGrid"></div>
-        <div class="direction-label">⬇️ BELAKANG</div>
+        <!-- VIEW 2: COMMITTEE RECAP / MANIFEST PANEL -->
+        <div id="view-manifest" class="hidden space-y-6">
+            
+            <!-- Summary Statistics Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+                    <div class="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
+                        <i data-lucide="users" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Total Kursi Terisi</p>
+                        <p class="text-2xl font-extrabold text-slate-800"><span id="stat-total-booked">0</span> <span class="text-xs font-normal text-slate-400">/ 200</span></p>
+                    </div>
+                </div>
 
-        <div class="form-group">
-            <label>Masukkan Nama Pemesan</label>
-            <input type="text" id="nameInput" placeholder="Ketik nama di sini...">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+                    <div class="p-3 bg-amber-100 text-amber-700 rounded-xl">
+                        <i data-lucide="armchair" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Total Kursi Kosong</p>
+                        <p class="text-2xl font-extrabold text-slate-800" id="stat-total-empty">200</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+                    <div class="p-3 bg-sky-100 text-sky-700 rounded-xl">
+                        <i data-lucide="file-check-2" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Jumlah Transaksi</p>
+                        <p class="text-2xl font-extrabold text-slate-800" id="stat-total-orders">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-center gap-2">
+                    <button onclick="exportManifestWA()" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Salin Rekap ke WA</span>
+                    </button>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="cursor-pointer py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1 transition" title="Unggah file gambar logo kustom">
+                            <i data-lucide="image-plus" class="w-3.5 h-3.5 text-emerald-700"></i>
+                            <span>Ganti Logo</span>
+                            <input type="file" id="upload-logo-input" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
+                        </label>
+                        <button onclick="openResetConfirmModal()" class="py-2 px-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1 transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Reset Data</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter & Manifest Table -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base">Daftar Manifes Penumpang Rihlah</h3>
+                        <p class="text-xs text-slate-500">Data tersimpan otomatis di browser perangkat ini</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-700"></i>
+                            <span>Mode Admin: Bisa Edit Data Peserta</span>
+                        </span>
+                        <select id="filter-manifest-bus" onchange="renderManifestTable()" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ALL">Semua Armada (4 Bus)</option>
+                            <option value="bus1">Bus 1</option>
+                            <option value="bus2">Bus 2</option>
+                            <option value="bus3">Bus 3</option>
+                            <option value="bus4">Bus 4</option>
+                        </select>
+                        <input type="text" id="search-manifest" oninput="renderManifestTable()" placeholder="Cari nama / kursi..." class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3.5 px-4 font-bold">Kode Booking</th>
+                                <th class="py-3.5 px-4 font-bold">Nama Pemesan & Penumpang</th>
+                                <th class="py-3.5 px-4 font-bold">Status</th>
+                                <th class="py-3.5 px-4 font-bold">Armada Bus</th>
+                                <th class="py-3.5 px-4 font-bold">No. Kursi</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="manifest-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <!-- Rows rendered via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
 
-        <button class="confirm-btn" id="confirmBtn" onclick="confirmBooking()">Konfirmasi Pemesanan</button>
+    </main>
 
-        <p class="admin-link" onclick="showAdminLogin()">🔐 Admin</p>
+    <!-- MODAL 1: ORDER CONFIRMATION SUMMARY (NO TICKET PRINT) -->
+    <div id="modal-eticket" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="w-full max-w-md my-auto animate-[fadeIn_0.2s_ease-out]">
+            
+            <!-- Confirmation Card -->
+            <div class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+                <!-- Top Header -->
+                <div class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 p-5 text-white relative">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="rns-logo-slot w-12 h-12 flex-shrink-0 drop-shadow"></div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300 block">Konfirmasi Pesanan Rihlah</span>
+                                <h3 class="font-extrabold text-base sm:text-lg leading-tight">Nashrus Sunnah Madiun</h3>
+                            </div>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <span class="text-[10px] text-emerald-200 block">Kode Booking</span>
+                            <span id="ticket-code" class="font-mono font-extrabold text-sm sm:text-base bg-emerald-950/50 px-2.5 py-1 rounded-lg border border-emerald-500/40 text-amber-300 inline-block mt-0.5">
+                                RNS-0000
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Route Strip -->
+                <div class="bg-emerald-50 px-5 py-3 border-b border-emerald-100 flex items-center justify-between text-xs">
+                    <div>
+                        <span class="text-slate-400 block text-[10px] font-bold">KEBERANGKATAN</span>
+                        <span class="font-bold text-slate-800">Kota Madiun • Senin, 21 Des 2026</span>
+                    </div>
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-600"></i>
+                    <div class="text-right">
+                        <span class="text-slate-400 block text-[10px] font-bold">TUJUAN RIHLAH</span>
+                        <span class="font-bold text-slate-800">Wisata Guru & Karyawan</span>
+                    </div>
+                </div>
+
+                <!-- Passenger Details -->
+                <div class="p-5 space-y-4">
+                    <div class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Pesanan Kursi Tercatat</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase block">Nama Pemesan</span>
+                            <p id="ticket-name" class="font-bold text-slate-800 text-sm">-</p>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase block">Status Peserta</span>
+                            <p id="ticket-unit" class="font-semibold text-slate-700 text-xs mt-0.5">-</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase block">Armada Bus</span>
+                            <p id="ticket-bus" class="font-bold text-emerald-800 text-xs sm:text-sm mt-0.5">-</p>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase block">Nomor Kursi</span>
+                            <p id="ticket-seats" class="font-extrabold text-amber-600 text-sm sm:text-base mt-0.5">-</p>
+                        </div>
+                    </div>
+
+                    <div id="ticket-seat-details-container" class="hidden text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-1">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase block">Rincian Penumpang Kursi:</span>
+                        <div id="ticket-seat-details" class="text-slate-700 font-medium space-y-0.5"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-4 space-y-2.5">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="copyTicketToClipboard()" class="py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-lg flex items-center justify-center gap-2 transition">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        <span>Salin ke WA Panitia</span>
+                    </button>
+                    <button onclick="closeModal('modal-eticket')" class="py-3 px-4 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs sm:text-sm rounded-2xl shadow-lg flex items-center justify-center gap-2 transition">
+                        <i data-lucide="check" class="w-4 h-4 text-emerald-700"></i>
+                        <span>Selesai & Tutup</span>
+                    </button>
+                </div>
+                <button type="button" onclick="cancelLastIssuedBooking()" class="w-full py-2.5 px-4 bg-red-600/95 hover:bg-red-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-lg flex items-center justify-center gap-2 transition">
+                    <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    <span>Batalkan Pesanan Ini</span>
+                </button>
+            </div>
+        </div>
     </div>
 
-    <!-- Halaman Admin: Login -->
-    <div class="card admin-page" id="adminLoginPage">
-        <h2 class="title">🔐 Masuk Admin</h2>
-        <div class="form-group">
-            <label>Password Admin</label>
-            <input type="password" id="adminPassword" placeholder="Masukkan password...">
+    <!-- MODAL 2: OCCUPIED SEAT INFO DIALOG -->
+    <div id="modal-seat-info" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 font-extrabold text-sm flex items-center justify-center border border-amber-300" id="info-seat-number">
+                        1A
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block" id="info-bus-name">Bus 1</span>
+                        <h4 class="font-bold text-slate-800 text-sm" id="info-seat-occupant">-</h4>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-seat-info')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-3.5 text-xs space-y-1.5 border border-slate-100">
+                <p class="font-bold text-slate-700" id="info-passenger-name">-</p>
+                <div class="flex items-center justify-between text-slate-500">
+                    <span>Status: <strong class="text-slate-700" id="info-passenger-unit">-</strong></span>
+                    <span>Kode: <strong class="font-mono text-emerald-700" id="info-booking-code">-</strong></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeModal('modal-seat-info')" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
+                    Tutup
+                </button>
+                <button type="button" id="btn-cancel-from-seat-info" class="py-2.5 px-3 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Batalkan Pesanan</span>
+                </button>
+            </div>
         </div>
-        <button class="confirm-btn active" onclick="checkAdminPassword()">Masuk</button>
-        <p class="back-link" onclick="hideAdmin()">← Kembali</p>
     </div>
 
-    <!-- Halaman Admin: Daftar Pemesanan -->
-    <div class="card admin-page" id="adminDashboardPage">
-        <h2 class="title">📋 Kelola Pemesanan</h2>
-        <button class="admin-refresh-btn" onclick="loadAllBookings()">🔄 Muat Ulang</button>
-        <div id="adminBookingsList"></div>
-        <p class="back-link" onclick="logoutAdmin()">← Kembali</p>
+    <!-- MODAL 2B: ADMIN EDIT BOOKING MODAL -->
+    <div id="modal-admin-edit" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i data-lucide="pencil-line" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 block">Edit Khusus Admin</span>
+                        <h4 class="font-bold text-slate-800 text-sm sm:text-base">
+                            Ubah Data Pesanan <span id="edit-booking-code" class="font-mono text-emerald-700">RNS-0000</span>
+                        </h4>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-admin-edit')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="admin-edit-form" onsubmit="handleAdminEditSubmit(event)" class="space-y-4 text-xs sm:text-sm">
+                <input type="hidden" id="edit-booking-id">
+
+                <!-- Nama Pemesan -->
+                <div>
+                    <label for="edit-input-name" class="block text-xs font-bold text-slate-700 mb-1">
+                        Nama Pemesan Utama <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="edit-input-name" required oninput="syncEditPrimaryNameToSeats()"
+                        class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                </div>
+
+                <!-- Status Guru / Karyawan -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">
+                        Status Peserta <span class="text-red-500">*</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="edit-unit-radio" value="Guru" required class="peer sr-only">
+                            <div class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs transition-all peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900">
+                                <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-600"></i>
+                                <span>Guru</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="edit-unit-radio" value="Karyawan" required class="peer sr-only">
+                            <div class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs transition-all peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900">
+                                <i data-lucide="briefcase" class="w-4 h-4 text-emerald-600"></i>
+                                <span>Karyawan</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Armada Bus -->
+                <div>
+                    <label for="edit-select-bus" class="block text-xs font-bold text-slate-700 mb-1">
+                        Armada Bus <span class="text-red-500">*</span>
+                    </label>
+                    <select id="edit-select-bus" onchange="handleEditBusChange()"
+                        class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                        <option value="bus1">Bus 1</option>
+                        <option value="bus2">Bus 2</option>
+                        <option value="bus3">Bus 3</option>
+                        <option value="bus4">Bus 4</option>
+                    </select>
+                </div>
+
+                <!-- Kursi Terpilih & Picker Kursi Kosong -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">Kursi Aktif Pesanan Ini:</span>
+                        <span class="text-[11px] text-slate-500">Klik tanda &times; untuk melepas kursi</span>
+                    </div>
+                    <div id="edit-selected-seats-pills" class="flex flex-wrap gap-1.5 min-h-[28px] items-center">
+                        <!-- Rendered via JS -->
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row gap-2">
+                        <select id="edit-add-seat-select" class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <!-- Available seats for selected bus populated via JS -->
+                        </select>
+                        <button type="button" onclick="addSeatToEditBooking()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Tambah Kursi</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Nama Penumpang Per Kursi -->
+                <div id="edit-seat-names-list" class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                    <!-- Rendered via JS -->
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('modal-admin-edit')" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Perubahan</span>
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
-    <script src="script.js"></script>
+    <!-- MODAL 3: CUSTOM CONFIRMATION DIALOG (NO alert/confirm) -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h4 id="confirm-title" class="font-bold text-slate-800 text-base">Konfirmasi Hapus Data</h4>
+                <p id="confirm-message" class="text-xs text-slate-500 mt-1">Apakah Anda yakin ingin menghapus data ini? Tindakan ini tidak dapat dibatalkan.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button onclick="closeModal('modal-confirm')" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
+                    Batal
+                </button>
+                <button id="confirm-action-btn" class="py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl transition">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm font-medium border border-slate-700">
+            <i id="toast-icon" data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 flex-shrink-0"></i>
+            <span id="toast-message">Pesan notifikasi</span>
+        </div>
+    </div>
+
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+    <!-- JAVASCRIPT APPLICATION LOGIC -->
+    <script>
+	const firebaseConfig = {
+    apiKey: "AIzaSyDMqK40Ua35xh6Aim5e9Jr92n8FU4JrM2I",
+    authDomain: "wibowo-ns.firebaseapp.com",
+    projectId: "wibowo-ns",
+    storageBucket: "wibowo-ns.firebasestorage.app",
+    messagingSenderId: "205467624789",
+    appId: "1:205467624789:web:e16c9a2963f2017d4ebbdc",
+    measurementId: "G-K26BR0MV5X"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore(); 
+    // ==========================================
+        // 1. CONFIGURATION & STATE MANAGEMENT
+        // ==========================================
+        const STORAGE_KEY = 'rns_rihlah_bookings_v4_clean';
+        const LOGO_STORAGE_KEY = 'rns_custom_logo_dataurl_v1';
+
+        // Crisp Vector SVG Recreation of Pondok Pesantren Nashrus Sunnah Kota Madiun Logo
+        const NASHRUS_SUNNAH_LOGO_SVG = `
+            <svg viewBox="0 0 240 240" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Pondok Pesantren Nashrus Sunnah Kota Madiun">
+                <defs>
+                    <!-- Arc path for top curved text: PONDOK PESANTREN -->
+                    <path id="rns-top-arc" d="M 48,116 A 72,72 0 0,1 192,116" />
+                    <!-- Arc path for bottom curved Arabic text -->
+                    <path id="rns-bottom-arc" d="M 45,134 A 78,78 0 0,0 195,134" />
+                </defs>
+
+                <!-- 8-Pointed Rub el Hizb Star Outer Black Stroke & Yellow Fill -->
+                <g stroke="#111827" stroke-width="3.5" stroke-linejoin="round">
+                    <!-- Square 1 (0 deg) -->
+                    <rect x="38" y="38" width="164" height="164" rx="4" fill="#FACC15" />
+                    <!-- Square 2 (45 deg) -->
+                    <rect x="38" y="38" width="164" height="164" rx="4" fill="#FACC15" transform="rotate(45 120 120)" />
+                </g>
+
+                <!-- Yellow Star Seam Cover -->
+                <rect x="40" y="40" width="160" height="160" rx="3" fill="#FACC15" />
+                <rect x="40" y="40" width="160" height="160" rx="3" fill="#FACC15" transform="rotate(45 120 120)" />
+
+                <!-- Inner Green 8-Pointed Star with Crisp Dark Border -->
+                <g stroke="#111827" stroke-width="3" stroke-linejoin="round">
+                    <rect x="49" y="49" width="142" height="142" rx="3" fill="#009E49" />
+                    <rect x="49" y="49" width="142" height="142" rx="3" fill="#009E49" transform="rotate(45 120 120)" />
+                </g>
+                <!-- Green Star Seam Cover -->
+                <rect x="50.5" y="50.5" width="139" height="139" rx="2" fill="#009E49" />
+                <rect x="50.5" y="50.5" width="139" height="139" rx="2" fill="#009E49" transform="rotate(45 120 120)" />
+
+                <!-- Top Curved Text: PONDOK PESANTREN -->
+                <text fill="#111827" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="13.2" letter-spacing="0.8">
+                    <textPath href="#rns-top-arc" startOffset="50%" text-anchor="middle">PONDOK PESANTREN</textPath>
+                </text>
+
+                <!-- Inner Blue Circle -->
+                <circle cx="120" cy="122" r="56" fill="#1D9BF0" stroke="#111827" stroke-width="2.5" />
+
+                <!-- Open Yellow Book (Kitab) in Upper Half of Blue Circle -->
+                <g transform="translate(120, 94)" stroke="#111827" stroke-width="2" stroke-linejoin="round">
+                    <!-- Book Cover / Base -->
+                    <path d="M -34,14 L -3,17 L 0,20 L 3,17 L 34,14 L 31,-6 L 0,-3 L -31,-6 Z" fill="#FACC15" />
+                    <!-- Left Page -->
+                    <path d="M -30,11 Q -15,8 0,14 L 0,-8 Q -15,-14 -27,-10 Z" fill="#FEF08A" />
+                    <!-- Right Page -->
+                    <path d="M 30,11 Q 15,8 0,14 L 0,-8 Q 15,-14 27,-10 Z" fill="#FEF08A" />
+                    <!-- Center Spine -->
+                    <line x1="0" y1="-8" x2="0" y2="17" stroke="#111827" stroke-width="2" />
+                </g>
+
+                <!-- Horizontal Green Banner Ribbon Across Middle -->
+                <rect x="57" y="114" width="126" height="23" rx="2" fill="#009E49" stroke="#111827" stroke-width="2.2" />
+                <text x="120" y="129.5" text-anchor="middle" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="11.6" letter-spacing="0.2">
+                    NASHRUS SUNNAH
+                </text>
+
+                <!-- Lower Blue Circle Text: KOTA MADIUN -->
+                <text x="120" y="153" text-anchor="middle" fill="#111827" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="10.5" letter-spacing="0.4">
+                    KOTA MADIUN
+                </text>
+
+                <!-- Bottom Curved Arabic Calligraphy: معهد نصر السنّة -->
+                <text fill="#111827" font-family="'Traditional Arabic', 'Amiri', 'Scheherazade New', serif" font-weight="bold" font-size="17.5">
+                    <textPath href="#rns-bottom-arc" startOffset="50%" text-anchor="middle">معهد نصر السنّة</textPath>
+                </text>
+            </svg>
+        `;
+
+        // 4 Buses x 50 Seats = 200 Total Seats
+        const BUSES = [
+            { id: 'bus1', name: 'Bus 1', capacity: 50 },
+            { id: 'bus2', name: 'Bus 2', capacity: 50 },
+            { id: 'bus3', name: 'Bus 3', capacity: 50 },
+            { id: 'bus4', name: 'Bus 4', capacity: 50 }
+        ];
+
+        // Seat Layout: Rows 1-12 (A, B, C, D) + Row 13 (C, D only) = 50 seats
+        const SEAT_ROWS = [
+            { row: 1, left: ['1A', '1B'], right: ['1C', '1D'] },
+            { row: 2, left: ['2A', '2B'], right: ['2C', '2D'] },
+            { row: 3, left: ['3A', '3B'], right: ['3C', '3D'] },
+            { row: 4, left: ['4A', '4B'], right: ['4C', '4D'] },
+            { row: 5, left: ['5A', '5B'], right: ['5C', '5D'] },
+            { row: 6, left: ['6A', '6B'], right: ['6C', '6D'] },
+            { row: 7, left: ['7A', '7B'], right: ['7C', '7D'] },
+            { row: 8, left: ['8A', '8B'], right: ['8C', '8D'] },
+            { row: 9, left: ['9A', '9B'], right: ['9C', '9D'] },
+            { row: 10, left: ['10A', '10B'], right: ['10C', '10D'] },
+            { row: 11, left: ['11A', '11B'], right: ['11C', '11D'] },
+            { row: 12, left: ['12A', '12B'], right: ['12C', '12D'] },
+            { row: 13, left: [null, null], right: ['13C', '13D'] }
+        ];
+
+        let state = {
+            activeBusId: 'bus1',
+            selectedSeats: [],      // e.g., ['1A', '1B']
+            seatPassengerNames: {}, // e.g., { '1A': 'Ust. Ahmad', '1B': 'Istri' }
+            bookings: [],
+            lastIssuedBooking: null
+        };
+
+        // ==========================================
+        // 2. INITIALIZATION & STORAGE
+        // ==========================================
+        function renderBrandLogos() {
+            const customLogo = localStorage.getItem(LOGO_STORAGE_KEY);
+            const slots = document.querySelectorAll('.rns-logo-slot');
+            slots.forEach(slot => {
+                if (customLogo) {
+                    slot.innerHTML = `<img src="${customLogo}" alt="Logo Nashrus Sunnah" class="w-full h-full object-contain rounded-xl">`;
+                } else {
+                    slot.innerHTML = NASHRUS_SUNNAH_LOGO_SVG;
+                }
+            });
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    localStorage.setItem(LOGO_STORAGE_KEY, e.target.result);
+                    renderBrandLogos();
+                    showToast('Logo Nashrus Sunnah berhasil diperbarui!');
+                } catch (err) {
+                    showToast('Ukuran gambar terlalu besar untuk disimpan.', 'error');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function initApp() {
+            renderBrandLogos();
+            loadBookingsFromStorage();
+            renderBusSelector();
+            renderSeatMap();
+            updateSelectedSeatsUI();
+            updateManifestStats();
+            lucide.createIcons();
+        }
+
+        function loadBookingsFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    state.bookings = JSON.parse(raw);
+                } else {
+                    state.bookings = [];
+                    saveBookingsToStorage();
+                }
+            } catch (err) {
+                console.error('Gagal memuat data:', err);
+                state.bookings = [];
+            }
+        }
+
+        function saveBookingsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.bookings));
+            } catch (err) {
+                console.error('Gagal menyimpan data:', err);
+            }
+        }
+
+        // ==========================================
+        // 3. BUS SELECTOR & SEAT MAP RENDERING
+        // ==========================================
+        function getOccupiedSeatsMap(busId) {
+            const map = {};
+            state.bookings
+                .filter(b => b.busId === busId)
+                .forEach(booking => {
+                    booking.seats.forEach(seatId => {
+                        const occupantName = (booking.seatNames && booking.seatNames[seatId])
+                            ? booking.seatNames[seatId]
+                            : booking.name;
+                        map[seatId] = {
+                            booking,
+                            occupantName
+                        };
+                    });
+                });
+            return map;
+        }
+
+        function renderBusSelector() {
+            const container = document.getElementById('bus-selector-container');
+            container.innerHTML = BUSES.map(bus => {
+                const isActive = bus.id === state.activeBusId;
+                const occupiedCount = Object.keys(getOccupiedSeatsMap(bus.id)).length;
+                const remaining = bus.capacity - occupiedCount;
+
+                return `
+                    <button type="button" onclick="selectBus('${bus.id}')"
+                        class="text-left p-2.5 rounded-xl border-2 transition-all ${
+                            isActive
+                                ? 'border-emerald-600 bg-emerald-50/90 shadow-xs'
+                                : 'border-slate-200 bg-white hover:border-emerald-300'
+                        }">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-extrabold text-xs ${isActive ? 'text-emerald-900' : 'text-slate-700'}">${bus.name}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                                remaining === 0
+                                    ? 'bg-red-100 text-red-700'
+                                    : isActive
+                                        ? 'bg-emerald-600 text-white'
+                                        : 'bg-slate-100 text-slate-600'
+                            }">
+                                ${remaining === 0 ? 'Penuh' : `Sisa ${remaining}`}
+                            </span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Kapasitas ${bus.capacity} kursi</p>
+                        <div class="w-full bg-slate-200 h-1 rounded-full mt-1.5 overflow-hidden">
+                            <div class="bg-emerald-600 h-full transition-all" style="width: ${(occupiedCount / bus.capacity) * 100}%"></div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectBus(busId) {
+            if (state.activeBusId === busId) return;
+            state.activeBusId = busId;
+            state.selectedSeats = [];
+            state.seatPassengerNames = {};
+            renderBusSelector();
+            renderSeatMap();
+            updateSelectedSeatsUI();
+        }
+
+        function renderSeatMap() {
+            const bus = BUSES.find(b => b.id === state.activeBusId);
+            const occupiedMap = getOccupiedSeatsMap(state.activeBusId);
+            const occupiedCount = Object.keys(occupiedMap).length;
+            const availableCount = bus.capacity - occupiedCount;
+
+            document.getElementById('active-bus-title').textContent = bus.name;
+            document.getElementById('count-available').textContent = availableCount;
+            document.getElementById('count-occupied').textContent = occupiedCount;
+            document.getElementById('selected-bus-label').textContent = bus.name;
+
+            const grid = document.getElementById('seat-map-grid');
+            grid.innerHTML = SEAT_ROWS.map(rowObj => {
+                const renderSeatCell = (seatId) => {
+                    if (!seatId) {
+                        return `<div class="h-12 sm:h-14 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 flex items-center justify-center text-[9px] text-slate-300 font-medium">Kosong</div>`;
+                    }
+
+                    const occupiedInfo = occupiedMap[seatId];
+                    const isSelected = state.selectedSeats.includes(seatId);
+
+                    if (occupiedInfo) {
+                        const shortName = occupiedInfo.occupantName;
+                        return `
+                            <button type="button" onclick="showOccupiedSeatInfo('${seatId}')"
+                                title="Kursi ${seatId} - ${escapeHtml(shortName)}"
+                                class="seat-btn h-12 sm:h-14 px-1.5 py-1 rounded-xl bg-slate-200 border-2 border-slate-400 text-slate-700 flex flex-col items-center justify-center text-center hover:bg-slate-300/80 overflow-hidden">
+                                <span class="text-[10px] font-extrabold text-slate-500 leading-none">${seatId}</span>
+                                <span class="text-[10px] sm:text-[11px] font-bold text-slate-800 leading-tight line-clamp-2 mt-0.5 break-words w-full">
+                                    ${escapeHtml(shortName)}
+                                </span>
+                            </button>
+                        `;
+                    }
+
+                    if (isSelected) {
+                        const previewName = state.seatPassengerNames[seatId] || document.getElementById('input-name')?.value.trim() || 'Dipilih';
+                        return `
+                            <button type="button" onclick="toggleSeat('${seatId}')"
+                                class="seat-btn h-12 sm:h-14 px-1.5 py-1 rounded-xl bg-amber-500 border-2 border-amber-600 text-white shadow-sm flex flex-col items-center justify-center text-center overflow-hidden">
+                                <span class="text-[10px] font-extrabold text-amber-100 leading-none">${seatId}</span>
+                                <span class="text-[10px] sm:text-[11px] font-bold leading-tight line-clamp-1 mt-0.5 w-full">
+                                    ${escapeHtml(previewName)}
+                                </span>
+                            </button>
+                        `;
+                    }
+
+                    return `
+                        <button type="button" onclick="toggleSeat('${seatId}')"
+                            class="seat-btn h-12 sm:h-14 px-1.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-900 flex flex-col items-center justify-center text-center">
+                            <span class="text-xs font-extrabold leading-none">${seatId}</span>
+                            <span class="text-[9px] font-semibold text-emerald-600 mt-0.5">Kosong</span>
+                        </button>
+                    `;
+                };
+
+                return `
+                    <div class="grid grid-cols-9 gap-1.5 sm:gap-2 items-center">
+                        <div class="col-span-2">${renderSeatCell(rowObj.left[0])}</div>
+                        <div class="col-span-2">${renderSeatCell(rowObj.left[1])}</div>
+                        <div class="col-span-1 text-center text-[10px] font-bold text-slate-400 select-none">${rowObj.row}</div>
+                        <div class="col-span-2">${renderSeatCell(rowObj.right[0])}</div>
+                        <div class="col-span-2">${renderSeatCell(rowObj.right[1])}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 4. SEAT SELECTION & FORM SYNC
+        // ==========================================
+        function toggleSeat(seatId) {
+            const idx = state.selectedSeats.indexOf(seatId);
+            const primaryName = document.getElementById('input-name').value.trim();
+
+            if (idx > -1) {
+                state.selectedSeats.splice(idx, 1);
+                delete state.seatPassengerNames[seatId];
+            } else {
+                state.selectedSeats.push(seatId);
+                state.selectedSeats.sort((a, b) => {
+                    const numA = parseInt(a, 10);
+                    const numB = parseInt(b, 10);
+                    if (numA !== numB) return numA - numB;
+                    return a.localeCompare(b);
+                });
+                state.seatPassengerNames[seatId] = primaryName || '';
+            }
+
+            renderSeatMap();
+            updateSelectedSeatsUI();
+        }
+
+        function clearSelectedSeats() {
+            state.selectedSeats = [];
+            state.seatPassengerNames = {};
+            renderSeatMap();
+            updateSelectedSeatsUI();
+        }
+
+        function syncPrimaryNameToSeats() {
+            const primaryName = document.getElementById('input-name').value.trim();
+            if (state.selectedSeats.length === 1) {
+                state.seatPassengerNames[state.selectedSeats[0]] = primaryName;
+            } else if (state.selectedSeats.length > 1) {
+                const firstSeat = state.selectedSeats[0];
+                const firstInput = document.getElementById(`seat-name-input-${firstSeat}`);
+                if (firstInput && (!firstInput.dataset.edited || firstInput.value.trim() === '')) {
+                    firstInput.value = primaryName;
+                    state.seatPassengerNames[firstSeat] = primaryName;
+                }
+            }
+            renderSeatMap();
+        }
+
+        function fillAllSeatsWithPrimaryName() {
+            const primaryName = document.getElementById('input-name').value.trim();
+            if (!primaryName) {
+                showToast('Isi nama pemesan utama terlebih dahulu.', 'error');
+                return;
+            }
+            state.selectedSeats.forEach((seatId, index) => {
+                const labelName = index === 0 ? primaryName : `${primaryName} (${index + 1})`;
+                state.seatPassengerNames[seatId] = labelName;
+                const inp = document.getElementById(`seat-name-input-${seatId}`);
+                if (inp) inp.value = labelName;
+            });
+            renderSeatMap();
+        }
+
+        function updateSeatPassengerName(seatId, value) {
+            state.seatPassengerNames[seatId] = value;
+            const inp = document.getElementById(`seat-name-input-${seatId}`);
+            if (inp) inp.dataset.edited = 'true';
+            renderSeatMap();
+        }
+
+        function updateSelectedSeatsUI() {
+            const pillsContainer = document.getElementById('selected-seats-pills');
+            const clearBtn = document.getElementById('btn-clear-seats');
+            const multiContainer = document.getElementById('multi-seat-names-container');
+            const multiList = document.getElementById('multi-seat-inputs-list');
+
+            if (state.selectedSeats.length === 0) {
+                pillsContainer.innerHTML = `<span class="text-xs text-slate-500 italic">Klik kursi kosong pada denah di samping...</span>`;
+                clearBtn.classList.add('hidden');
+                multiContainer.classList.add('hidden');
+                multiList.innerHTML = '';
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            pillsContainer.innerHTML = state.selectedSeats.map(seatId => `
+                <span class="inline-flex items-center gap-1 bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow-xs">
+                    <span>Kursi ${seatId}</span>
+                    <button type="button" onclick="toggleSeat('${seatId}')" class="hover:text-amber-200 ml-0.5">&times;</button>
+                </span>
+            `).join('');
+
+            if (state.selectedSeats.length > 1) {
+                const primaryName = document.getElementById('input-name').value.trim();
+                multiContainer.classList.remove('hidden');
+                multiList.innerHTML = state.selectedSeats.map((seatId, idx) => {
+                    const currentVal = state.seatPassengerNames[seatId] !== undefined
+                        ? state.seatPassengerNames[seatId]
+                        : (idx === 0 ? primaryName : '');
+                    return `
+                        <div class="flex items-center gap-2">
+                            <span class="w-12 text-center py-1.5 bg-amber-100 text-amber-900 font-extrabold text-xs rounded-lg border border-amber-300 flex-shrink-0">
+                                ${seatId}
+                            </span>
+                            <input type="text" id="seat-name-input-${seatId}"
+                                value="${escapeHtml(currentVal)}"
+                                oninput="updateSeatPassengerName('${seatId}', this.value)"
+                                placeholder="Nama penumpang kursi ${seatId}"
+                                class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                multiContainer.classList.add('hidden');
+                multiList.innerHTML = '';
+            }
+        }
+
+        // ==========================================
+        // 5. BOOKING SUBMISSION & E-TICKET
+        // ==========================================
+        function handleBookingSubmit(event) {
+            event.preventDefault();
+
+            if (state.selectedSeats.length === 0) {
+                showToast('Silakan pilih minimal 1 kursi pada denah bus terlebih dahulu.', 'error');
+                return;
+            }
+
+            const name = document.getElementById('input-name').value.trim();
+            const unitRadio = document.querySelector('input[name="input-unit-radio"]:checked');
+            const unit = unitRadio ? unitRadio.value : '';
+
+            if (!name || !unit) {
+                showToast('Mohon lengkapi nama dan pilihan Guru/Karyawan.', 'error');
+                return;
+            }
+
+            // Double-check no seat collision
+            const occupiedMap = getOccupiedSeatsMap(state.activeBusId);
+            const conflict = state.selectedSeats.find(s => occupiedMap[s]);
+            if (conflict) {
+                showToast(`Maaf, kursi ${conflict} baru saja terisi. Silakan pilih kursi lain.`, 'error');
+                renderSeatMap();
+                return;
+            }
+
+            const seatNames = {};
+            state.selectedSeats.forEach((seatId, idx) => {
+                const customName = (state.seatPassengerNames[seatId] || '').trim();
+                seatNames[seatId] = customName || (idx === 0 ? name : `${name} (${idx + 1})`);
+            });
+
+            const bus = BUSES.find(b => b.id === state.activeBusId);
+            const bookingCode = 'RNS-' + Math.floor(1000 + Math.random() * 9000);
+
+            const newBooking = {
+                id: Date.now().toString(),
+                code: bookingCode,
+                busId: bus.id,
+                busName: bus.name,
+                seats: [...state.selectedSeats],
+                seatNames,
+                name,
+                unit,
+                createdAt: new Date().toISOString()
+            };
+
+            state.bookings.unshift(newBooking);
+            state.lastIssuedBooking = newBooking;
+            saveBookingsToStorage();
+
+            // Reset form & selections
+            document.getElementById('booking-form').reset();
+            state.selectedSeats = [];
+            state.seatPassengerNames = {};
+
+            renderBusSelector();
+            renderSeatMap();
+            updateSelectedSeatsUI();
+            updateManifestStats();
+            renderManifestTable();
+
+            openETicketModal(newBooking);
+            showToast(`Berhasil memesan ${newBooking.seats.length} kursi! Kode: ${bookingCode}`);
+        }
+
+        function openETicketModal(booking) {
+            state.lastIssuedBooking = booking;
+            document.getElementById('ticket-code').textContent = booking.code;
+            document.getElementById('ticket-name').textContent = booking.name;
+            document.getElementById('ticket-unit').textContent = booking.unit;
+            document.getElementById('ticket-bus').textContent = booking.busName;
+            document.getElementById('ticket-seats').textContent = booking.seats.join(', ');
+
+            const detailsContainer = document.getElementById('ticket-seat-details-container');
+            const detailsEl = document.getElementById('ticket-seat-details');
+            if (booking.seats.length > 1 && booking.seatNames) {
+                detailsContainer.classList.remove('hidden');
+                detailsEl.innerHTML = booking.seats.map(s => `
+                    <div class="flex justify-between">
+                        <span class="font-bold text-emerald-800">Kursi ${s}:</span>
+                        <span>${escapeHtml(booking.seatNames[s] || booking.name)}</span>
+                    </div>
+                `).join('');
+            } else {
+                detailsContainer.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('modal-eticket');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function showOccupiedSeatInfo(seatId) {
+            const occupiedMap = getOccupiedSeatsMap(state.activeBusId);
+            const info = occupiedMap[seatId];
+            if (!info) return;
+
+            const bus = BUSES.find(b => b.id === state.activeBusId);
+            document.getElementById('info-seat-number').textContent = seatId;
+            document.getElementById('info-bus-name').textContent = bus.name;
+            document.getElementById('info-seat-occupant').textContent = info.occupantName;
+            document.getElementById('info-passenger-name').textContent = `Pemesan Utama: ${info.booking.name}`;
+            document.getElementById('info-passenger-unit').textContent = info.booking.unit;
+            document.getElementById('info-booking-code').textContent = info.booking.code;
+
+            const cancelBtn = document.getElementById('btn-cancel-from-seat-info');
+            if (cancelBtn) {
+                cancelBtn.onclick = () => {
+                    closeModal('modal-seat-info');
+                    confirmDeleteBooking(info.booking.id);
+                };
+            }
+
+            const modal = document.getElementById('modal-seat-info');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function cancelLastIssuedBooking() {
+            const booking = state.lastIssuedBooking;
+            if (!booking) return;
+            closeModal('modal-eticket');
+            confirmDeleteBooking(booking.id);
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function printSeatMap() {
+            document.body.classList.add('printing-seatmap');
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('printing-seatmap');
+            }, 500);
+        }
+
+        // ==========================================
+        // 6. COMMITTEE MANIFEST & EXPORT
+        // ==========================================
+        function switchMainTab(tab) {
+            const viewBooking = document.getElementById('view-booking');
+            const viewManifest = document.getElementById('view-manifest');
+            const btnBooking = document.getElementById('tab-btn-booking');
+            const btnManifest = document.getElementById('tab-btn-manifest');
+
+            if (tab === 'booking') {
+                viewBooking.classList.remove('hidden');
+                viewManifest.classList.add('hidden');
+                btnBooking.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-emerald-950 shadow';
+                btnManifest.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white';
+            } else {
+                viewBooking.classList.add('hidden');
+                viewManifest.classList.remove('hidden');
+                btnManifest.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-emerald-950 shadow';
+                btnBooking.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white';
+                renderManifestTable();
+            }
+        }
+
+        function updateManifestStats() {
+            const totalCapacity = BUSES.reduce((acc, b) => acc + b.capacity, 0); // 200
+            const totalBookedSeats = state.bookings.reduce((acc, b) => acc + b.seats.length, 0);
+            const totalEmptySeats = totalCapacity - totalBookedSeats;
+
+            document.getElementById('badge-total-booked').textContent = totalBookedSeats;
+            document.getElementById('stat-total-booked').textContent = totalBookedSeats;
+            document.getElementById('stat-total-empty').textContent = totalEmptySeats;
+            document.getElementById('stat-total-orders').textContent = state.bookings.length;
+        }
+
+        function renderManifestTable() {
+            const tbody = document.getElementById('manifest-table-body');
+            const filterBus = document.getElementById('filter-manifest-bus').value;
+            const searchQuery = document.getElementById('search-manifest').value.trim().toLowerCase();
+
+            const filtered = state.bookings.filter(b => {
+                const matchBus = filterBus === 'ALL' || b.busId === filterBus;
+                const allNames = [b.name, ...Object.values(b.seatNames || {})].join(' ').toLowerCase();
+                const allSeats = b.seats.join(' ').toLowerCase();
+                const matchSearch = !searchQuery ||
+                    allNames.includes(searchQuery) ||
+                    allSeats.includes(searchQuery) ||
+                    b.code.toLowerCase().includes(searchQuery) ||
+                    b.unit.toLowerCase().includes(searchQuery);
+                return matchBus && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-slate-400 text-xs sm:text-sm">
+                            Belum ada data pemesanan kursi yang tercatat.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(b => {
+                const seatBreakdown = b.seats.length > 1
+                    ? `<div class="text-[11px] text-slate-500 mt-1 space-y-0.5">${b.seats.map(s => `• <b>${s}</b>: ${escapeHtml(b.seatNames?.[s] || b.name)}`).join('<br>')}</div>`
+                    : '';
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4 font-mono font-bold text-emerald-700 text-xs">${b.code}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-800">${escapeHtml(b.name)}</div>
+                            ${seatBreakdown}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
+                                b.unit === 'Guru' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'
+                            }">
+                                ${escapeHtml(b.unit)}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs font-semibold text-slate-700">${escapeHtml((BUSES.find(bus => bus.id === b.busId)?.name) || b.busName)}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex flex-wrap gap-1">
+                                ${b.seats.map(s => `<span class="px-2 py-0.5 bg-amber-100 text-amber-900 font-bold text-xs rounded-md">${s}</span>`).join('')}
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button type="button" onclick="openAdminEditModal('${b.id}')" title="Edit Data (Khusus Admin)" class="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg transition">
+                                    <i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i>
+                                </button>
+                                <button type="button" onclick="viewBookingTicket('${b.id}')" title="Lihat Konfirmasi Pesanan" class="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition">
+                                    <i data-lucide="file-check" class="w-4 h-4 pointer-events-none"></i>
+                                </button>
+                                <button type="button" onclick="confirmDeleteBooking('${b.id}')" title="Batalkan Pesanan" class="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function viewBookingTicket(bookingId) {
+            const booking = state.bookings.find(b => b.id === bookingId);
+            if (booking) openETicketModal(booking);
+        }
+
+        // ==========================================
+        // 6B. ADMIN EDIT BOOKING LOGIC
+        // ==========================================
+        let editDraft = {
+            bookingId: null,
+            busId: 'bus1',
+            seats: [],
+            seatNames: {}
+        };
+
+        function getAllSeatIds() {
+            const ids = [];
+            SEAT_ROWS.forEach(r => {
+                r.left.forEach(s => { if (s) ids.push(s); });
+                r.right.forEach(s => { if (s) ids.push(s); });
+            });
+            return ids;
+        }
+
+        function sortSeatIds(seatArray) {
+            return [...seatArray].sort((a, b) => {
+                const numA = parseInt(a, 10);
+                const numB = parseInt(b, 10);
+                if (numA !== numB) return numA - numB;
+                return a.localeCompare(b);
+            });
+        }
+
+        function getOccupiedSeatsExcludingBooking(busId, excludeBookingId) {
+            const occupied = new Set();
+            state.bookings
+                .filter(b => b.busId === busId && b.id !== excludeBookingId)
+                .forEach(b => b.seats.forEach(s => occupied.add(s)));
+            return occupied;
+        }
+
+        function openAdminEditModal(bookingId) {
+            const booking = state.bookings.find(b => b.id === bookingId);
+            if (!booking) return;
+
+            editDraft = {
+                bookingId: booking.id,
+                busId: booking.busId,
+                seats: sortSeatIds(booking.seats),
+                seatNames: { ...(booking.seatNames || {}) }
+            };
+            editDraft.seats.forEach(s => {
+                if (!editDraft.seatNames[s]) {
+                    editDraft.seatNames[s] = booking.name;
+                }
+            });
+
+            document.getElementById('edit-booking-id').value = booking.id;
+            document.getElementById('edit-booking-code').textContent = booking.code;
+            document.getElementById('edit-input-name').value = booking.name;
+            document.getElementById('edit-select-bus').value = booking.busId;
+
+            const unitRadios = document.querySelectorAll('input[name="edit-unit-radio"]');
+            unitRadios.forEach(r => {
+                r.checked = (r.value === booking.unit);
+            });
+
+            renderEditSeatControls();
+
+            const modal = document.getElementById('modal-admin-edit');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function handleEditBusChange() {
+            const newBusId = document.getElementById('edit-select-bus').value;
+            const occupiedByOthers = getOccupiedSeatsExcludingBooking(newBusId, editDraft.bookingId);
+            // Keep seats that are available in the new bus; remove ones already taken by other bookings
+            editDraft.seats = editDraft.seats.filter(seatId => !occupiedByOthers.has(seatId));
+            renderEditSeatControls();
+        }
+
+        function addSeatToEditBooking() {
+            const selectEl = document.getElementById('edit-add-seat-select');
+            const seatId = selectEl.value;
+            if (!seatId) {
+                showToast('Tidak ada kursi kosong yang tersedia di bus ini.', 'error');
+                return;
+            }
+            if (!editDraft.seats.includes(seatId)) {
+                editDraft.seats = sortSeatIds([...editDraft.seats, seatId]);
+                const primaryName = document.getElementById('edit-input-name').value.trim();
+                if (!editDraft.seatNames[seatId]) {
+                    editDraft.seatNames[seatId] = primaryName || '';
+                }
+                renderEditSeatControls();
+            }
+        }
+
+        function removeSeatFromEditBooking(seatId) {
+            if (editDraft.seats.length <= 1) {
+                showToast('Minimal harus ada 1 kursi dalam pesanan (atau batalkan pesanan).', 'error');
+                return;
+            }
+            editDraft.seats = editDraft.seats.filter(s => s !== seatId);
+            renderEditSeatControls();
+        }
+
+        function syncEditPrimaryNameToSeats() {
+            const primaryName = document.getElementById('edit-input-name').value.trim();
+            if (editDraft.seats.length === 1) {
+                const onlySeat = editDraft.seats[0];
+                editDraft.seatNames[onlySeat] = primaryName;
+                const inp = document.getElementById(`edit-seat-name-${onlySeat}`);
+                if (inp) inp.value = primaryName;
+            }
+        }
+
+        function updateEditSeatName(seatId, val) {
+            editDraft.seatNames[seatId] = val;
+        }
+
+        function renderEditSeatControls() {
+            const pillsEl = document.getElementById('edit-selected-seats-pills');
+            const selectEl = document.getElementById('edit-add-seat-select');
+            const namesListEl = document.getElementById('edit-seat-names-list');
+
+            pillsEl.innerHTML = editDraft.seats.length
+                ? editDraft.seats.map(seatId => `
+                    <span class="inline-flex items-center gap-1 bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg">
+                        <span>Kursi ${seatId}</span>
+                        <button type="button" onclick="removeSeatFromEditBooking('${seatId}')" class="hover:text-amber-200 ml-0.5">&times;</button>
+                    </span>
+                `).join('')
+                : `<span class="text-xs text-red-600 font-semibold">Belum ada kursi dipilih — tambahkan kursi di bawah.</span>`;
+
+            const occupiedByOthers = getOccupiedSeatsExcludingBooking(editDraft.busId, editDraft.bookingId);
+            const availableSeats = getAllSeatIds().filter(s => !occupiedByOthers.has(s) && !editDraft.seats.includes(s));
+
+            selectEl.innerHTML = availableSeats.length
+                ? availableSeats.map(s => `<option value="${s}">Tambah Kursi ${s}</option>`).join('')
+                : `<option value="">Semua kursi lain terisi</option>`;
+
+            const primaryName = document.getElementById('edit-input-name').value.trim();
+            namesListEl.innerHTML = editDraft.seats.map((seatId, idx) => {
+                const currentVal = editDraft.seatNames[seatId] !== undefined
+                    ? editDraft.seatNames[seatId]
+                    : (idx === 0 ? primaryName : `${primaryName} (${idx + 1})`);
+                return `
+                    <div class="flex items-center gap-2">
+                        <span class="w-12 text-center py-1.5 bg-emerald-100 text-emerald-900 font-extrabold text-xs rounded-lg border border-emerald-300 flex-shrink-0">
+                            ${seatId}
+                        </span>
+                        <input type="text" id="edit-seat-name-${seatId}"
+                            value="${escapeHtml(currentVal)}"
+                            oninput="updateEditSeatName('${seatId}', this.value)"
+                            placeholder="Nama penumpang kursi ${seatId}"
+                            class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleAdminEditSubmit(event) {
+            event.preventDefault();
+
+            const bookingId = document.getElementById('edit-booking-id').value;
+            const idx = state.bookings.findIndex(b => b.id === bookingId);
+            if (idx === -1) return;
+
+            const name = document.getElementById('edit-input-name').value.trim();
+            const unitRadio = document.querySelector('input[name="edit-unit-radio"]:checked');
+            const unit = unitRadio ? unitRadio.value : '';
+            const busId = document.getElementById('edit-select-bus').value;
+            const bus = BUSES.find(b => b.id === busId);
+
+            if (!name || !unit || !bus) {
+                showToast('Lengkapi nama, status, dan armada bus.', 'error');
+                return;
+            }
+
+            if (editDraft.seats.length === 0) {
+                showToast('Pilih minimal 1 kursi untuk pesanan ini.', 'error');
+                return;
+            }
+
+            const occupiedByOthers = getOccupiedSeatsExcludingBooking(busId, bookingId);
+            const conflictSeat = editDraft.seats.find(s => occupiedByOthers.has(s));
+            if (conflictSeat) {
+                showToast(`Kursi ${conflictSeat} sudah dipakai peserta lain di ${bus.name}.`, 'error');
+                return;
+            }
+
+            const updatedSeatNames = {};
+            editDraft.seats.forEach((seatId, i) => {
+                const inputEl = document.getElementById(`edit-seat-name-${seatId}`);
+                const val = (inputEl ? inputEl.value : editDraft.seatNames[seatId] || '').trim();
+                updatedSeatNames[seatId] = val || (i === 0 ? name : `${name} (${i + 1})`);
+            });
+
+            const updatedBooking = {
+                ...state.bookings[idx],
+                name,
+                unit,
+                busId: bus.id,
+                busName: bus.name,
+                seats: sortSeatIds(editDraft.seats),
+                seatNames: updatedSeatNames,
+                updatedAt: new Date().toISOString()
+            };
+
+            state.bookings[idx] = updatedBooking;
+            if (state.lastIssuedBooking && state.lastIssuedBooking.id === bookingId) {
+                state.lastIssuedBooking = updatedBooking;
+            }
+
+            saveBookingsToStorage();
+            renderBusSelector();
+            renderSeatMap();
+            updateManifestStats();
+            renderManifestTable();
+            closeModal('modal-admin-edit');
+            showToast(`Data pesanan ${updatedBooking.code} berhasil diperbarui oleh Admin.`);
+        }
+
+        function confirmDeleteBooking(bookingId) {
+            const booking = state.bookings.find(b => String(b.id) === String(bookingId));
+            if (!booking) return;
+
+            document.getElementById('confirm-title').textContent = 'Batalkan Pesanan Kursi?';
+            document.getElementById('confirm-message').textContent = `Pesanan atas nama ${booking.name} (${booking.seats.join(', ')}) akan dihapus dan kursi kembali kosong.`;
+            const actionBtn = document.getElementById('confirm-action-btn');
+            actionBtn.textContent = 'Ya, Batalkan';
+            actionBtn.onclick = () => {
+                state.bookings = state.bookings.filter(b => String(b.id) !== String(bookingId));
+                if (state.lastIssuedBooking && String(state.lastIssuedBooking.id) === String(bookingId)) {
+                    state.lastIssuedBooking = null;
+                }
+                saveBookingsToStorage();
+                renderBusSelector();
+                renderSeatMap();
+                updateManifestStats();
+                renderManifestTable();
+                closeModal('modal-confirm');
+                showToast('Pesanan berhasil dibatalkan. Kursi kembali kosong.');
+            };
+
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function openResetConfirmModal() {
+            document.getElementById('confirm-title').textContent = 'Reset Seluruh Data Kursi?';
+            document.getElementById('confirm-message').textContent = 'Semua data pemesanan dari 4 bus (200 kursi) akan dikosongkan kembali.';
+            const actionBtn = document.getElementById('confirm-action-btn');
+            actionBtn.textContent = 'Ya, Reset Semua';
+            actionBtn.onclick = () => {
+                state.bookings = [];
+                state.selectedSeats = [];
+                state.seatPassengerNames = {};
+                saveBookingsToStorage();
+                renderBusSelector();
+                renderSeatMap();
+                updateSelectedSeatsUI();
+                updateManifestStats();
+                renderManifestTable();
+                closeModal('modal-confirm');
+                showToast('Seluruh data kursi berhasil dikosongkan.');
+            };
+
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // ==========================================
+        // 7. CLIPBOARD & UTILITIES
+        // ==========================================
+        function copyTextFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Teks berhasil disalin ke clipboard!');
+            } catch (err) {
+                showToast('Gagal menyalin teks.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyTicketToClipboard() {
+            const b = state.lastIssuedBooking;
+            if (!b) return;
+
+            const seatDetails = b.seats.map(s => `- Kursi ${s}: ${b.seatNames?.[s] || b.name}`).join('\n');
+            const text = `*KONFIRMASI PESANAN RIHLAH NASHRUS SUNNAH KOTA MADIUN*\n` +
+                `Hari/Tanggal: *Senin, 21 Desember 2026*\n` +
+                `Kode Booking: *${b.code}*\n` +
+                `Pemesan: *${b.name}* (${b.unit})\n` +
+                `Armada: *${b.busName}*\n` +
+                `Daftar Kursi:\n${seatDetails}`;
+
+            copyTextFallback(text);
+        }
+
+        function exportManifestWA() {
+            if (state.bookings.length === 0) {
+                showToast('Belum ada data pemesanan untuk disalin.', 'error');
+                return;
+            }
+
+            let report = `*REKAP MANIFES BUS RIHLAH NASHRUS SUNNAH KOTA MADIUN*\n` +
+                `Hari/Tanggal: *Senin, 21 Desember 2026*\n`;
+            BUSES.forEach(bus => {
+                const busBookings = state.bookings.filter(b => b.busId === bus.id);
+                const totalSeats = busBookings.reduce((sum, b) => sum + b.seats.length, 0);
+                report += `\n*${bus.name}* (${totalSeats}/${bus.capacity} kursi)\n`;
+                if (busBookings.length === 0) {
+                    report += `- Belum ada peserta\n`;
+                } else {
+                    busBookings.forEach(b => {
+                        b.seats.forEach(s => {
+                            report += `• [${s}] ${b.seatNames?.[s] || b.name} (${b.unit})\n`;
+                        });
+                    });
+                }
+            });
+
+            copyTextFallback(report);
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast-notification');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.textContent = message;
+            if (type === 'error') {
+                iconEl.setAttribute('data-lucide', 'alert-circle');
+                iconEl.className = 'w-5 h-5 text-red-400 flex-shrink-0';
+            } else {
+                iconEl.setAttribute('data-lucide', 'check-circle-2');
+                iconEl.className = 'w-5 h-5 text-emerald-400 flex-shrink-0';
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
 </body>
 </html>
